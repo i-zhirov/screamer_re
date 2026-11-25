@@ -137,6 +137,16 @@ class NameCheckTestCase(unittest.TestCase):
         self.assertEqual(len(names), 3)
 
 
+class DoskerfileTestCase(unittest.TestCase):
+    """The four Doskerfile sources are present and declare a base."""
+
+    def test_doskerfiles_exist(self) -> None:
+        for name in dosker_setup.dosker.DOSKERFILE_NAMES:
+            path = dosker_setup.DOSKERFILES / name
+            self.assertTrue(path.is_file(), path)
+            self.assertTrue(path.read_text().strip(), path)
+
+
 class CheckTestCase(unittest.TestCase):
     """The --check reports the V2 and the 10.0a volume lines."""
 
@@ -201,9 +211,66 @@ class CheckTestCase(unittest.TestCase):
         with mock.patch.object(dosker_setup, "RUN_CONTEXT", context):
             dosker_setup.ensure_run_image(client, extender)
         self.assertEqual((context / "extender/DOS4GW.EXE").read_bytes(), b"MZ")
+        self.assertEqual(
+            (context / "Doskerfile").read_text(),
+            dosker_setup.RUN_DOSKERFILE.read_text(),
+        )
         self.assertIn(
             "COPY extender/ C:/", (context / "Doskerfile").read_text()
         )
+
+    def test_base_context_uses_the_doskerfile(self) -> None:
+        context = self.root / "base-context"
+        agent = self.root / "DOSKER.EXE"
+        agent.write_bytes(b"MZ")
+        freedos = self.root / "FREEDOS.IMG"
+        freedos.write_bytes(b"\x00")
+        client = SimpleNamespace(
+            image_exists=lambda reference: False,
+            build_image=lambda reference, path: None,
+        )
+        with mock.patch.object(dosker_setup, "BASE_CONTEXT", context):
+            with mock.patch.dict(os.environ, {}, clear=False):
+                dosker_setup.ensure_base(client, agent, freedos)
+        self.assertEqual(
+            (context / "Doskerfile").read_text(),
+            dosker_setup.BASE_DOSKERFILE.read_text(),
+        )
+
+    def test_check_requires_the_doskerfiles(self) -> None:
+        empty = self.root / "empty-doskerfiles"
+        empty.mkdir()
+        with mock.patch.object(dosker_setup, "DOSKERFILES", empty):
+            with mock.patch.object(
+                dosker_setup, "mtools_available", return_value=True
+            ):
+                with mock.patch.object(
+                    dosker_setup, "volume_has_toolchain", return_value=True
+                ):
+                    with mock.patch("sys.stdout") as stream:
+                        code = dosker_setup.check(self.arguments)
+                        text = "".join(
+                            call.args[0] for call in stream.write.call_args_list
+                        )
+        self.assertEqual(code, 1)
+        for name in dosker_setup.dosker.DOSKERFILE_NAMES:
+            self.assertIn(str(empty / name), text)
+
+    def test_prepare_requires_the_doskerfiles(self) -> None:
+        empty = self.root / "empty-doskerfiles"
+        empty.mkdir()
+        arguments = SimpleNamespace(workers=1)
+        with mock.patch.object(dosker_setup, "DOSKERFILES", empty):
+            with mock.patch.object(
+                dosker_setup, "mtools_available", return_value=True
+            ):
+                with mock.patch.object(
+                    dosker_setup.dosker, "DoskerClient"
+                ) as client:
+                    with self.assertRaises(ValueError) as context:
+                        dosker_setup.prepare(arguments)
+        self.assertIn(str(empty), str(context.exception))
+        client.assert_not_called()
 
     def test_reports_a_missing_10_0a_volume(self) -> None:
         os.environ["FAKE_VOLUMES"] = "screamer-watcom-v2-tools 256M"

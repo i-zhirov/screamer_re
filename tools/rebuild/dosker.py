@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,6 +32,15 @@ DEBUG_IMAGE = "freedos:1.3"
 RUN_IMAGE = "screamer-run:1"
 TOOLCHAIN_VOLUME = "screamer-watcom-v2-tools"
 TOOLCHAIN_SIZE = "256M"
+DOSKERFILE_NAMES = (
+    "base.Doskerfile",
+    "v2.Doskerfile",
+    "10a.Doskerfile",
+    "run.Doskerfile",
+)
+HOLDER_ERROR = "invalid volume holder"
+START_ATTEMPTS = 3
+RETRY_DELAY_SECONDS = 0.5
 
 
 class DoskerMissing(RuntimeError):
@@ -38,6 +49,36 @@ class DoskerMissing(RuntimeError):
 
 class DoskerError(RuntimeError):
     """A Dosker command failed."""
+
+
+def is_holder_error(message: str) -> bool:
+    """True when the message reports an empty volume holder."""
+    return HOLDER_ERROR in message
+
+
+def start_arguments(
+    reference: str,
+    name: str,
+    volumes: Sequence[Volume] = (),
+    engine: str | None = None,
+    boot_timeout: int = 120,
+) -> list[str]:
+    """The exact `dosker run` argument list for one container."""
+    arguments = [
+        "run",
+        "-d",
+        "--name",
+        name,
+        "--boot-timeout",
+        str(boot_timeout),
+    ]
+    if engine is not None:
+        arguments += ["--engine", engine]
+    for volume in volumes:
+        suffix = ":ro" if volume.read_only else ""
+        arguments += ["-v", f"{volume.name}:{volume.drive}{suffix}"]
+    arguments.append(reference)
+    return arguments
 
 
 @dataclass
@@ -96,8 +137,13 @@ class DoskerClient:
                 f"the dosker command {arguments[0]!r} did not return in time"
             ) from error
         if check and completed.returncode != 0:
-            detail = (completed.stderr or completed.stdout).strip().splitlines()
-            message = detail[-1] if detail else "no message"
+            lines = [
+                line
+                for chunk in (completed.stderr, completed.stdout)
+                for line in (chunk or "").splitlines()
+                if line.strip()
+            ]
+            message = "\n".join(lines) if lines else "no message"
             raise DoskerError(
                 f"the dosker command {arguments[0]!r} failed: {message}"
             )
@@ -164,6 +210,29 @@ class DoskerClient:
             timeout=None,
         )
 
+    def holder_path(self, name: str) -> Path:
+        """The holder file of one named volume."""
+        return self.data_root / "volumes" / name / "holder.json"
+
+    def repair_holder(self, name: str) -> bool:
+        """Delete an empty or corrupt holder file and report its removal."""
+        path = self.holder_path(name)
+        corrupt = False
+        try:
+            content = path.read_text()
+        except FileNotFoundError:
+            return False
+        except (OSError, UnicodeDecodeError):
+            corrupt = True
+            content = ""
+        if not corrupt and content.strip() not in ("", "{}", "null"):
+            return False
+        try:
+            path.unlink()
+        except OSError:
+            return False
+        return True
+
     def start(
         self,
         reference: str,
@@ -171,23 +240,30 @@ class DoskerClient:
         volumes: Sequence[Volume] = (),
         engine: str | None = None,
         boot_timeout: int = 120,
-    ) -> None:
-        """Start one detached container."""
-        arguments = [
-            "run",
-            "-d",
-            "--name",
-            name,
-            "--boot-timeout",
-            str(boot_timeout),
-        ]
-        if engine is not None:
-            arguments += ["--engine", engine]
-        for volume in volumes:
-            suffix = ":ro" if volume.read_only else ""
-            arguments += ["-v", f"{volume.name}:{volume.drive}{suffix}"]
-        arguments.append(reference)
-        self._run(arguments, timeout=boot_timeout + 120)
+    ) -> list[str]:
+        """Start one detached container, retrying an empty volume holder."""
+        arguments = start_arguments(
+            reference, name, volumes, engine, boot_timeout
+        )
+        for attempt in range(1, START_ATTEMPTS + 1):
+            try:
+                self._run(arguments, timeout=boot_timeout + 120)
+                return arguments
+            except DoskerError as error:
+                if (
+                    attempt == START_ATTEMPTS
+                    or not is_holder_error(str(error))
+                ):
+                    raise
+                self.remove(name)
+                for volume in volumes:
+                    self.repair_holder(volume.name)
+                print(
+                    "retry: the volume holder is empty; "
+                    f"attempt {attempt + 1} of {START_ATTEMPTS}",
+                    file=sys.stderr,
+                )
+                time.sleep(RETRY_DELAY_SECONDS)
 
     def exec(
         self,

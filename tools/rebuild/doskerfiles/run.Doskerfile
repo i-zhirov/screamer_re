@@ -1,0 +1,3 @@
+FROM freedos:1.3
+COPY extender/ C:/
+RUN DIR C:\DOS4GW.EXE

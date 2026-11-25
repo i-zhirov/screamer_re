@@ -56,6 +56,19 @@ EXTENDER_SHA256 = "87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b
 EXTENDER_PATH = REPOSITORY_ROOT / "work/dosker/DOS4GW.EXE"
 RUN_IMAGE = "screamer-run:1"
 RUN_CONTEXT = REPOSITORY_ROOT / "work/dosker/run-context"
+DOSKERFILES = REPOSITORY_ROOT / "tools/rebuild/doskerfiles"
+BASE_CONTEXT = REPOSITORY_ROOT / "work/dosker/base-context"
+BASE_DOSKERFILE = DOSKERFILES / "base.Doskerfile"
+RUN_DOSKERFILE = DOSKERFILES / "run.Doskerfile"
+
+
+def missing_doskerfiles() -> list[Path]:
+    """The declared Doskerfile sources that are absent."""
+    return [
+        DOSKERFILES / name
+        for name in dosker.DOSKERFILE_NAMES
+        if not (DOSKERFILES / name).is_file()
+    ]
 
 
 def file_digest(path: Path) -> str:
@@ -167,6 +180,8 @@ def ensure_base(client: dosker.DoskerClient, agent: Path | None, freedos: Path |
     """Ensure the FreeDOS base image, with the given inputs."""
     if client.image_exists(dosker.DEBUG_IMAGE):
         return
+    if not BASE_DOSKERFILE.is_file():
+        raise ValueError(f"the Doskerfile {BASE_DOSKERFILE} is missing")
     if agent is None or freedos is None:
         raise ValueError(
             "the freedos:1.3 base is missing; pass --agent and --freedos "
@@ -174,24 +189,21 @@ def ensure_base(client: dosker.DoskerClient, agent: Path | None, freedos: Path |
         )
     os.environ["DOSKER_AGENT_EXE"] = str(agent)
     os.environ["DOSKER_FREEDOS_SOURCE"] = str(freedos)
-    context = REPOSITORY_ROOT / "work/dosker/base-context"
-    context.mkdir(parents=True, exist_ok=True)
-    (context / "Doskerfile").write_text(f"FROM {dosker.DEBUG_IMAGE}\n")
-    client.build_image(dosker.DEBUG_IMAGE, context)
+    BASE_CONTEXT.mkdir(parents=True, exist_ok=True)
+    (BASE_CONTEXT / "Doskerfile").write_text(BASE_DOSKERFILE.read_text())
+    client.build_image(dosker.DEBUG_IMAGE, BASE_CONTEXT)
 
 
 def ensure_run_image(client: dosker.DoskerClient, extender: Path) -> None:
     """Build the screamer-run:1 image with the DOS/4G 2.01a extender."""
     if client.image_exists(RUN_IMAGE):
         return
+    if not RUN_DOSKERFILE.is_file():
+        raise ValueError(f"the Doskerfile {RUN_DOSKERFILE} is missing")
     context = RUN_CONTEXT
     (context / "extender").mkdir(parents=True, exist_ok=True)
     shutil.copy2(extender, context / "extender" / "DOS4GW.EXE")
-    (context / "Doskerfile").write_text(
-        f"FROM {dosker.DEBUG_IMAGE}\n"
-        "COPY extender/ C:/\n"
-        "RUN DIR C:\\DOS4GW.EXE\n"
-    )
+    (context / "Doskerfile").write_text(RUN_DOSKERFILE.read_text())
     client.build_image(RUN_IMAGE, context)
 
 
@@ -206,6 +218,12 @@ def pool_names(workers: int) -> list[str]:
 
 
 def prepare(arguments: argparse.Namespace) -> int:
+    missing = missing_doskerfiles()
+    if missing:
+        raise ValueError(
+            "the Doskerfiles are missing: "
+            + ", ".join(str(path) for path in missing)
+        )
     if arguments.workers < 1:
         raise ValueError("--workers must be at least 1")
     if not mtools_available():
@@ -322,6 +340,12 @@ def prepare(arguments: argparse.Namespace) -> int:
 def check(arguments: argparse.Namespace) -> int:
     if arguments.workers < 1:
         raise ValueError("--workers must be at least 1")
+    missing = missing_doskerfiles()
+    if missing:
+        for path in missing:
+            print(f"check: Doskerfile {path}: missing")
+    else:
+        print("check: Doskerfiles: present")
     client = dosker.DoskerClient(
         arguments.dosker, arguments.data_root, REPOSITORY_ROOT / "work/rebuild"
     )
@@ -367,7 +391,8 @@ def check(arguments: argparse.Namespace) -> int:
         pool_ok = pool_ok and pool_toolchain
     return (
         0
-        if base
+        if not missing
+        and base
         and toolchain
         and toolchain10
         and run_image
