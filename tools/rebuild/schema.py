@@ -143,10 +143,13 @@ def _validate(
         if isinstance(pattern, str) and re.search(pattern, value) is None:
             violations.append(f"{path}: the string does not match {pattern!r}")
 
-    if isinstance(value, int) and not isinstance(value, bool):
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
         minimum = schema.get("minimum")
         if isinstance(minimum, (int, float)) and value < minimum:
             violations.append(f"{path}: the number {value} is less than {minimum}")
+        maximum = schema.get("maximum")
+        if isinstance(maximum, (int, float)) and value > maximum:
+            violations.append(f"{path}: the number {value} is greater than {maximum}")
 
     if isinstance(value, list):
         minimum = schema.get("minItems")

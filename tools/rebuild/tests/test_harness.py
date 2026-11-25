@@ -5,6 +5,8 @@ Usage:
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import sys
@@ -12,6 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -283,6 +286,19 @@ class HarnessTestCase(unittest.TestCase):
         )
         self.assertEqual(harness.missing_lines(expect, text), [])
 
+    def test_evidence_line(self) -> None:
+        line = harness.evidence_line({"b": 2, "a": 1})
+        self.assertTrue(line.startswith(harness.EVIDENCE_PREFIX))
+        self.assertEqual(line, harness.EVIDENCE_PREFIX + '{"a":1,"b":2}')
+        payload = json.loads(line[len(harness.EVIDENCE_PREFIX) :])
+        self.assertEqual(list(payload), ["a", "b"])
+
+    def test_text_digest(self) -> None:
+        self.assertEqual(
+            harness.text_digest("hello"),
+            "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        )
+
     def test_missing_lines_rejects_crash_dump(self) -> None:
         expect = ["R", "R", "R", "D"]
         text = (
@@ -310,8 +326,19 @@ if log:
 if args == ["--version"]:
     print("dosker 0.1.5")
     sys.exit(0)
+if args == ["images"]:
+    print("REFERENCE DIGEST")
+    print("freedos:1.3 sha256:" + "a" * 64)
+    print("screamer-run:1 sha256:" + "b" * 64)
+    sys.exit(0)
+if args[:2] == ["volume", "ls"]:
+    print("NAME SIZE")
+    print("screamer-watcom-v2-tools 256M")
+    sys.exit(0)
 if args and args[0] == "exec" and args[-1].lower() == "free.exe":
     print("NULL\\nDONE\\nFREE\\nAFTR")
+if args and args[0] == "exec" and args[-1].upper().endswith("BUILD.BAT"):
+    print("BUILD OK")
 sys.exit(0)
 """
 
@@ -367,9 +394,10 @@ class DoskerRunTestCase(unittest.TestCase):
 
     def test_run_writes_the_guest_output(self) -> None:
         module = self.module()
-        code = harness.run_dosker(
-            "free", module, module["run"], False, self.arguments
-        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = harness.run_dosker(
+                "free", module, module["run"], False, self.arguments
+            )
         self.assertEqual(code, 0)
         out = (self.root / "rebuild/free_out.txt").read_text()
         for marker in ("NULL", "DONE", "FREE", "AFTR"):
@@ -384,6 +412,245 @@ class DoskerRunTestCase(unittest.TestCase):
         self.assertIn("C:\\", execs[-1])
         runs = [call["args"] for call in self.calls() if call["args"][0] == "run"]
         self.assertIn("screamer-run:1", runs[-1])
+
+    def test_run_prints_evidence(self) -> None:
+        module = self.module()
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = harness.run_dosker(
+                "free", module, module["run"], False, self.arguments
+            )
+        self.assertEqual(code, 0)
+        text = output.getvalue()
+        prefix = harness.EVIDENCE_PREFIX
+        lines = [
+            line for line in text.splitlines() if line.startswith(prefix)
+        ]
+        self.assertEqual(len(lines), 1)
+        evidence = json.loads(lines[-1][len(prefix) :])
+        self.assertEqual(evidence["backend"], "dosker")
+        self.assertEqual(evidence["image"], "screamer-run:1")
+        self.assertEqual(evidence["image_digest"], "sha256:" + "b" * 64)
+        self.assertEqual(evidence["engine"], "qemu")
+        self.assertEqual(evidence["agent_version"], "0.1.5")
+        self.assertEqual(evidence["exit_code"], 0)
+        self.assertGreaterEqual(evidence["duration_s"], 0)
+        self.assertEqual(
+            evidence["output_sha256"],
+            harness.text_digest("NULL\nDONE\nFREE\nAFTR\n"),
+        )
+        self.assertEqual(
+            evidence["extender_digest"],
+            harness.file_digest(harness.EXTENDER_201),
+        )
+        self.assertIn(
+            "evidence: image screamer-run:1 sha256:" + "b" * 64
+            + " engine qemu exit 0",
+            text,
+        )
+        commands = [
+            line for line in text.splitlines()
+            if line.startswith("evidence: command ")
+        ]
+        self.assertEqual(len(commands), 1)
+        self.assertIn("run -d --name", commands[0])
+        self.assertIn("--engine qemu", commands[0])
+        self.assertTrue(commands[0].endswith("screamer-run:1"))
+
+
+class DoskerBuildTestCase(unittest.TestCase):
+    """The Dosker build with a fake client and a temporary staging tree."""
+
+    def module(self) -> dict:
+        return {
+            "name": "free",
+            "exe": "free.exe",
+            "map": "free.map",
+            "sources": [{"file": "free.c", "compiler": "wcc386"}],
+        }
+
+    def setUp(self) -> None:
+        self.directory = tempfile.TemporaryDirectory()
+        self.root = Path(self.directory.name)
+        self.binary = self.root / "dosker"
+        self.binary.write_text(DOSKER_RUN_FAKE)
+        self.binary.chmod(0o755)
+        self.log = self.root / "calls.jsonl"
+        os.environ["FAKE_DOSKER_LOG"] = str(self.log)
+        self.saved_rebuild = harness.REBUILD_DIR
+        self.saved_work = harness.WORK_DIR
+        self.saved_stage = harness.DOSKER_STAGE
+        harness.REBUILD_DIR = self.root / "rebuild"
+        harness.REBUILD_DIR.mkdir()
+        for name in harness.SHARED_SOURCES:
+            (harness.REBUILD_DIR / name).write_bytes(f"shared {name}".encode())
+        (harness.REBUILD_DIR / "free.c").write_bytes(
+            b"int free_(void) { return 0; }"
+        )
+        harness.WORK_DIR = self.root / "work"
+        harness.DOSKER_STAGE = self.root / "stage"
+        self.arguments = SimpleNamespace(
+            dosker=str(self.binary),
+            data_root=self.root / "root",
+            toolchain_volume="screamer-watcom-v2-tools",
+            backend="dosker",
+        )
+
+    def tearDown(self) -> None:
+        harness.REBUILD_DIR = self.saved_rebuild
+        harness.WORK_DIR = self.saved_work
+        harness.DOSKER_STAGE = self.saved_stage
+        os.environ.pop("FAKE_DOSKER_LOG", None)
+        self.directory.cleanup()
+
+    def test_build_dosker_prints_evidence(self) -> None:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = harness.build_dosker(self.module(), self.arguments)
+        self.assertEqual(code, 0)
+        text = output.getvalue()
+        prefix = harness.EVIDENCE_PREFIX
+        lines = [
+            line for line in text.splitlines() if line.startswith(prefix)
+        ]
+        self.assertEqual(len(lines), 1)
+        evidence = json.loads(lines[-1][len(prefix) :])
+        self.assertEqual(evidence["backend"], "dosker")
+        self.assertEqual(evidence["image"], "freedos:1.3")
+        self.assertEqual(evidence["image_digest"], "sha256:" + "a" * 64)
+        self.assertEqual(evidence["engine"], "qemu")
+        self.assertEqual(evidence["agent_version"], "0.1.5")
+        self.assertEqual(evidence["exit_code"], 0)
+        self.assertGreaterEqual(evidence["duration_s"], 0)
+        self.assertEqual(
+            evidence["output_sha256"], harness.text_digest("BUILD OK\n")
+        )
+        self.assertNotIn("extender_digest", evidence)
+        self.assertIn(
+            "evidence: image freedos:1.3 sha256:" + "a" * 64
+            + " engine qemu exit 0",
+            text,
+        )
+        commands = [
+            line for line in text.splitlines()
+            if line.startswith("evidence: command ")
+        ]
+        self.assertEqual(len(commands), 1)
+        self.assertIn("run -d --name", commands[0])
+        self.assertIn("--engine qemu", commands[0])
+        self.assertTrue(commands[0].endswith("freedos:1.3"))
+        self.assertIn("built free:", text)
+
+
+class LegacyEvidenceTestCase(unittest.TestCase):
+    """The legacy build and run print evidence with no Docker and no DOSBox-X."""
+
+    def setUp(self) -> None:
+        self.directory = tempfile.TemporaryDirectory()
+        self.root = Path(self.directory.name)
+        self.saved_rebuild = harness.REBUILD_DIR
+        self.saved_work = harness.WORK_DIR
+        self.saved_extender = harness.EXTENDER
+        harness.REBUILD_DIR = self.root / "rebuild"
+        harness.REBUILD_DIR.mkdir()
+        for name in harness.SHARED_SOURCES:
+            (harness.REBUILD_DIR / name).write_bytes(f"shared {name}".encode())
+        (harness.REBUILD_DIR / "free.c").write_bytes(
+            b"int free_(void) { return 0; }"
+        )
+        (harness.REBUILD_DIR / "free_main.c").write_bytes(b"int main(void) { return 0; }")
+        harness.WORK_DIR = self.root / "work"
+        harness.WORK_DIR.mkdir()
+        harness.EXTENDER = self.root / "shipped" / "DOS4GW.EXE"
+        self.arguments = SimpleNamespace(backend="legacy")
+
+    def tearDown(self) -> None:
+        harness.REBUILD_DIR = self.saved_rebuild
+        harness.WORK_DIR = self.saved_work
+        harness.EXTENDER = self.saved_extender
+        self.directory.cleanup()
+
+    def evidence(self, text: str) -> dict:
+        prefix = harness.EVIDENCE_PREFIX
+        lines = [
+            line for line in text.splitlines() if line.startswith(prefix)
+        ]
+        self.assertEqual(len(lines), 1)
+        return json.loads(lines[-1][len(prefix) :])
+
+    def test_legacy_build_prints_evidence(self) -> None:
+        completed = harness.subprocess.CompletedProcess([], 0, "OUT\n", "ERR\n")
+        output = io.StringIO()
+        with mock.patch.object(
+            harness.shutil, "which", return_value="/usr/bin/docker"
+        ):
+            with mock.patch.object(
+                harness.subprocess, "run", return_value=completed
+            ):
+                with contextlib.redirect_stdout(output):
+                    code = harness.command_build("free", self.arguments)
+        self.assertEqual(code, 0)
+        text = output.getvalue()
+        evidence = self.evidence(text)
+        digest = harness.IMAGE.split("@", 1)[1]
+        self.assertEqual(evidence["backend"], "legacy")
+        self.assertEqual(evidence["image"], harness.IMAGE)
+        self.assertEqual(evidence["image_digest"], digest)
+        self.assertEqual(evidence["engine"], "docker")
+        self.assertEqual(evidence["agent_version"], "none")
+        self.assertEqual(evidence["exit_code"], 0)
+        self.assertGreaterEqual(evidence["duration_s"], 0)
+        self.assertEqual(
+            evidence["output_sha256"], harness.text_digest("OUT\nERR\n")
+        )
+        self.assertIn(
+            f"evidence: image {harness.IMAGE} {digest} engine docker exit 0",
+            text,
+        )
+        self.assertIn("evidence: command docker run", text)
+        self.assertIn("built free:", text)
+
+    def test_legacy_run_prints_evidence(self) -> None:
+        extender = harness.WORK_DIR / "DOS4GW.EXE"
+        extender.write_bytes(b"MZextender")
+        (harness.WORK_DIR / "free_out.txt").write_text("NULL\nDONE\nFREE\nAFTR\n")
+        completed = harness.subprocess.CompletedProcess([], 0, "", "")
+        output = io.StringIO()
+        with mock.patch.object(
+            harness.shutil, "which", return_value="/usr/bin/dosbox-x"
+        ):
+            with mock.patch.object(
+                harness.subprocess, "run", return_value=completed
+            ):
+                with contextlib.redirect_stdout(output):
+                    code = harness.command_run("free", False, self.arguments)
+        self.assertEqual(code, 0)
+        text = output.getvalue()
+        evidence = self.evidence(text)
+        self.assertEqual(evidence["backend"], "legacy")
+        self.assertEqual(evidence["image"], "none")
+        self.assertEqual(evidence["image_digest"], "none")
+        self.assertEqual(evidence["engine"], "dosbox-x")
+        self.assertEqual(evidence["agent_version"], "none")
+        self.assertEqual(evidence["exit_code"], 0)
+        self.assertGreaterEqual(evidence["duration_s"], 0)
+        self.assertEqual(
+            evidence["output_sha256"],
+            harness.text_digest("NULL\nDONE\nFREE\nAFTR\n"),
+        )
+        self.assertEqual(
+            evidence["extender_digest"], harness.file_digest(extender)
+        )
+        self.assertIn(
+            "evidence: image none none engine dosbox-x exit 0", text
+        )
+        commands = [
+            line for line in text.splitlines()
+            if line.startswith("evidence: command ")
+        ]
+        self.assertEqual(len(commands), 1)
+        self.assertIn("dosboxx_control.py", commands[0])
+        self.assertIn("--launch dosbox-x -nogui -conf run_free.conf", commands[0])
 
 
 if __name__ == "__main__":

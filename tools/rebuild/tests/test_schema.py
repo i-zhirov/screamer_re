@@ -56,6 +56,18 @@ class SchemaTestCase(unittest.TestCase):
             ["$: the number 2 is less than 3"],
         )
 
+    def test_number_minimum(self) -> None:
+        self.assertEqual(
+            schema.validate(-1.5, {"type": "number", "minimum": 0}),
+            ["$: the number -1.5 is less than 0"],
+        )
+
+    def test_number_maximum(self) -> None:
+        self.assertEqual(
+            schema.validate(2.5, {"type": "number", "maximum": 2}),
+            ["$: the number 2.5 is greater than 2"],
+        )
+
     def test_array_items_and_uniqueness(self) -> None:
         violations = schema.validate(
             ["a", "a", 3],

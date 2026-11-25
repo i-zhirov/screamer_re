@@ -25,6 +25,7 @@ on a bad argument, a missing record, or a missing original image.
 from __future__ import annotations
 
 import argparse
+import json
 import queue
 import re
 import subprocess
@@ -38,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import dosker  # noqa: E402
+import harness  # noqa: E402
 import store  # noqa: E402
 
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -263,6 +265,21 @@ def run_behavior(module: dict, show: bool = False) -> tuple[str, str]:
     return _harness("run", module, show)
 
 
+def parse_evidence(text: str) -> dict[str, object]:
+    """The last result evidence object of the output, or an empty object."""
+    prefix = harness.EVIDENCE_PREFIX
+    for line in reversed(text.splitlines()):
+        line = line.strip()
+        if not line.startswith(prefix):
+            continue
+        try:
+            value = json.loads(line[len(prefix) :])
+        except json.JSONDecodeError:
+            return {}
+        return value if isinstance(value, dict) else {}
+    return {}
+
+
 def _harness(command: str, module: dict, show: bool) -> tuple[str, str]:
     arguments = [
         sys.executable,
@@ -295,10 +312,37 @@ def _harness(command: str, module: dict, show: bool) -> tuple[str, str]:
 
 def _detail(verdict: str, output: str, fallback: dict[str, str]) -> str:
     if verdict == "fail":
-        lines = [line.strip() for line in output.splitlines() if line.strip()]
+        lines = [
+            line.strip()
+            for line in output.splitlines()
+            if line.strip()
+            and not line.strip().startswith(harness.EVIDENCE_PREFIX)
+            and not line.strip().startswith("evidence: ")
+        ]
         if lines:
             return lines[-1]
     return fallback[verdict]
+
+
+def _check_result(
+    verdict: str, output: str, fallback: dict[str, str]
+) -> dict[str, object]:
+    """The result of a build or a behavior check, with its evidence fields."""
+    evidence = parse_evidence(output)
+    if verdict != "skip" and not evidence:
+        detail = (
+            _detail(verdict, output, fallback)
+            if verdict == "fail"
+            else "the harness printed no result evidence"
+        )
+        return {"verdict": "fail", "detail": detail}
+    result: dict[str, object] = {
+        "verdict": verdict,
+        "detail": _detail(verdict, output, fallback),
+    }
+    if verdict != "skip":
+        result.update(evidence)
+    return result
 
 
 def record_verdict(checks: dict[str, dict]) -> str:
@@ -379,10 +423,7 @@ def _run_record(
         if check == "build":
             verdict, output = run_build(module, arguments.show)
             _log_output(log_lines, label, check, output)
-            checks[check] = {
-                "verdict": verdict,
-                "detail": _detail(verdict, output, BUILD_DETAIL),
-            }
+            checks[check] = _check_result(verdict, output, BUILD_DETAIL)
         elif check == "identity":
             verdict, check_result = run_identity(
                 target, module, arguments.original, arguments.strict
@@ -398,10 +439,9 @@ def _run_record(
             else:
                 verdict, output = run_behavior(module, arguments.show)
                 _log_output(log_lines, label, check, output)
-                checks[check] = {
-                    "verdict": verdict,
-                    "detail": _detail(verdict, output, BEHAVIOR_DETAIL),
-                }
+                checks[check] = _check_result(
+                    verdict, output, BEHAVIOR_DETAIL
+                )
         if checks[check].get("verdict") == "skip":
             break
     verdict = record_verdict(checks)

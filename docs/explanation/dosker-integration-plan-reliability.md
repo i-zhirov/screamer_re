@@ -167,7 +167,7 @@
           valid non-empty holder stays.
     - **Verify:** `python3 -m unittest discover -s tools/rebuild/tests -p test_dosker.py`
 
-- [ ] **Task 3: Print and record the result evidence**
+- [x] **Task 3: Print and record the result evidence**
     - **Implements:** FR-010, FR-012, NFR-003, design §API Contracts Result Evidence, design §Data Model
     - **Modify `tools/rebuild/harness.py`**
         - `EVIDENCE_PREFIX` — `harness-evidence: `.

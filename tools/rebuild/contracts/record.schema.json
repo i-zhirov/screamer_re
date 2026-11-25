@@ -134,7 +134,47 @@
         "instructions_equal": { "type": "integer", "minimum": 0 },
         "instructions_total": { "type": "integer", "minimum": 0 },
         "bytes_equal": { "type": "integer", "minimum": 0 },
-        "bytes_total": { "type": "integer", "minimum": 0 }
+        "bytes_total": { "type": "integer", "minimum": 0 },
+        "backend": {
+          "enum": ["dosker", "legacy"],
+          "description": "The backend that produced the result."
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The image reference, or none for the legacy run."
+        },
+        "image_digest": {
+          "type": "string",
+          "description": "The image digest, or none for the legacy run."
+        },
+        "engine": {
+          "type": "string",
+          "description": "The engine name: qemu, docker, or dosbox-x."
+        },
+        "agent_version": {
+          "type": "string",
+          "description": "The pinned Dosker release, or none."
+        },
+        "exit_code": {
+          "type": "integer",
+          "description": "The guest exit code, or the control process code."
+        },
+        "duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The wall time in seconds."
+        },
+        "output_sha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "The digest of the captured output."
+        },
+        "extender_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "The digest of the extender copied beside the module."
+        }
       }
     }
   }

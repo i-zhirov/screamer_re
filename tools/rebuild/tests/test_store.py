@@ -127,6 +127,29 @@ class StoreTestCase(unittest.TestCase):
     def schema(self, name: str) -> dict:
         return json.loads((store.CONTRACTS_DIR / name).read_text())
 
+    def check_result(self, **overrides: object) -> dict:
+        result: dict = {
+            "verdict": "pass",
+            "detail": "the module builds",
+            "backend": "dosker",
+            "image": "freedos:1.3",
+            "image_digest": "sha256:" + "a" * 64,
+            "engine": "qemu",
+            "agent_version": "0.1.5",
+            "exit_code": 0,
+            "duration_s": 1.25,
+            "output_sha256": "sha256:" + "b" * 64,
+            "extender_digest": "sha256:" + "c" * 64,
+        }
+        result.update(overrides)
+        return result
+
+    def validate_check_result(self, value: dict) -> list[str]:
+        check_schema = self.schema("record.schema.json")["$defs"]["check_result"]
+        return schema.validate(
+            value, check_schema, base_dir=store.CONTRACTS_DIR
+        )
+
     def fingerprint_env(
         self,
     ) -> tuple[Path, Path, Path, Path, dict, dict]:
@@ -411,6 +434,37 @@ class StoreTestCase(unittest.TestCase):
         )
         self.assertEqual(len(violations), 1)
         self.assertIn("implementation", violations[0])
+
+    def test_check_result_accepts_the_evidence(self) -> None:
+        self.assertEqual(self.validate_check_result(self.check_result()), [])
+
+    def test_check_result_rejects_a_bad_backend(self) -> None:
+        violations = self.validate_check_result(
+            self.check_result(backend="godot")
+        )
+        self.assertEqual(len(violations), 1)
+        self.assertIn("backend", violations[0])
+
+    def test_check_result_rejects_a_bad_output_digest(self) -> None:
+        violations = self.validate_check_result(
+            self.check_result(output_sha256="abc")
+        )
+        self.assertEqual(len(violations), 1)
+        self.assertIn("output_sha256", violations[0])
+
+    def test_check_result_rejects_a_bad_extender_digest(self) -> None:
+        violations = self.validate_check_result(
+            self.check_result(extender_digest="abc")
+        )
+        self.assertEqual(len(violations), 1)
+        self.assertIn("extender_digest", violations[0])
+
+    def test_check_result_rejects_a_negative_duration(self) -> None:
+        violations = self.validate_check_result(
+            self.check_result(duration_s=-1.5)
+        )
+        self.assertEqual(len(violations), 1)
+        self.assertIn("duration_s", violations[0])
 
     def test_validate_record_named_without_name(self) -> None:
         path = self.write_record(0x300EC, self.record(status="named"))

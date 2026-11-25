@@ -19,6 +19,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import harness  # noqa: E402
 import run  # noqa: E402
 import store  # noqa: E402
 
@@ -246,6 +247,133 @@ class RunTestCase(unittest.TestCase):
         self.assertEqual(counts["bytes_equal"], 44)
         self.assertEqual(counts["bytes_total"], 52)
         self.assertNotIn("instructions_total", counts)
+
+    def test_parse_evidence(self) -> None:
+        prefix = harness.EVIDENCE_PREFIX
+        text = prefix + '{"a":1}\n' + prefix + '{"b":2}\n'
+        self.assertEqual(run.parse_evidence(text), {"b": 2})
+        self.assertEqual(run.parse_evidence("no evidence here"), {})
+        self.assertEqual(run.parse_evidence(prefix + "{broken"), {})
+
+    def test_harness_evidence_reaches_the_check(self) -> None:
+        record = self.record(
+            "0x300ec",
+            name="free",
+            status="named",
+            module="free",
+            checks=["build"],
+        )
+        self.write_record(196844, record)
+        self.write_module("free", self.module())
+        evidence = {
+            "backend": "dosker",
+            "image": "freedos:1.3",
+            "image_digest": "sha256:" + "a" * 64,
+            "engine": "qemu",
+            "agent_version": "0.1.5",
+            "exit_code": 0,
+            "duration_s": 1.5,
+            "output_sha256": "sha256:" + "b" * 64,
+        }
+        passing = ("pass", harness.evidence_line(evidence) + "\n")
+        arguments = [
+            "run.py",
+            "run",
+            "--function",
+            "0x300ec",
+            "--original",
+            str(self.original),
+        ]
+        with mock.patch.object(run, "run_build", return_value=passing):
+            with mock.patch.object(sys, "argv", arguments):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = run.main()
+        self.assertEqual(code, 0)
+        stored = store.load_record(196844)
+        check = stored["result"]["checks"]["build"]
+        self.assertEqual(check["verdict"], "pass")
+        for key, value in evidence.items():
+            self.assertEqual(check[key], value)
+
+    def test_missing_evidence_fails_a_build(self) -> None:
+        record = self.record(
+            "0x300ec",
+            name="free",
+            status="named",
+            module="free",
+            checks=["build"],
+        )
+        self.write_record(196844, record)
+        self.write_module("free", self.module())
+        passing = ("pass", "the module builds\n")
+        arguments = [
+            "run.py",
+            "run",
+            "--function",
+            "0x300ec",
+            "--no-write",
+            "--original",
+            str(self.original),
+        ]
+        output = io.StringIO()
+        with mock.patch.object(run, "run_build", return_value=passing):
+            with mock.patch.object(sys, "argv", arguments):
+                with contextlib.redirect_stdout(output):
+                    code = run.main()
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL", output.getvalue())
+
+    def test_failure_detail_ignores_the_evidence_line(self) -> None:
+        text = (
+            harness.evidence_line({"backend": "dosker"})
+            + "\n"
+            + "evidence: image freedos:1.3 sha256:"
+            + "a" * 64
+            + " engine qemu exit 1\n"
+            + "the module build failed\n"
+        )
+        self.assertEqual(
+            run._detail("fail", text, run.BUILD_DETAIL),
+            "the module build failed",
+        )
+
+    def test_evidence_reaches_the_log(self) -> None:
+        record = self.record(
+            "0x300ec",
+            name="free",
+            status="named",
+            module="free",
+            checks=["build"],
+        )
+        self.write_record(196844, record)
+        self.write_module("free", self.module())
+        output_text = (
+            harness.evidence_line({"backend": "dosker"})
+            + "\n"
+            + "evidence: image freedos:1.3 sha256:"
+            + "a" * 64
+            + " engine qemu exit 0\n"
+        )
+        passing = ("pass", output_text)
+        arguments = [
+            "run.py",
+            "run",
+            "--function",
+            "0x300ec",
+            "--no-write",
+            "--original",
+            str(self.original),
+        ]
+        with mock.patch.object(run, "run_build", return_value=passing):
+            with mock.patch.object(sys, "argv", arguments):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = run.main()
+        self.assertEqual(code, 0)
+        logs = list(run.LOG_DIR.glob("*.log"))
+        self.assertEqual(len(logs), 1)
+        content = logs[0].read_text()
+        self.assertIn(harness.EVIDENCE_PREFIX, content)
+        self.assertIn("evidence: image freedos:1.3", content)
 
     def test_next_selection_smallest_size(self) -> None:
         records = [
@@ -830,7 +958,10 @@ class RunTestCase(unittest.TestCase):
             self.module("driver", checks=["behavior"], status="named"),
         )
         missing = self.root / "missing" / "STARTH.EXE"
-        passing = ("pass", "the output holds every marker")
+        passing = (
+            "pass",
+            harness.evidence_line({"backend": "dosker"}) + "\n",
+        )
         arguments = [
             "run.py",
             "run",

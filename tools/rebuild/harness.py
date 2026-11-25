@@ -25,10 +25,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import shutil
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -58,6 +60,36 @@ BASE_FLAGS = {
     "wasm": ("-bt=dos", "-zq", "-zcm=watcom"),
     "wcc386": ("-bt=dos", "-s", "-zq"),
 }
+EVIDENCE_PREFIX = "harness-evidence: "
+
+
+def evidence_line(values: dict[str, object]) -> str:
+    """One metadata line that holds a compact, key-sorted JSON object."""
+    return EVIDENCE_PREFIX + json.dumps(
+        values, sort_keys=True, separators=(",", ":")
+    )
+
+
+def text_digest(text: str) -> str:
+    """The `sha256:<hex>` digest of the UTF-8 text."""
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def file_digest(path: Path) -> str:
+    """The `sha256:<hex>` digest of the file bytes."""
+    return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def print_human_evidence(
+    image: str,
+    image_digest: str,
+    engine: str,
+    exit_code: int,
+    command: list[str],
+) -> None:
+    """Print the image, the engine, the exit code, and the engine command."""
+    print(f"evidence: image {image} {image_digest} engine {engine} exit {exit_code}")
+    print("evidence: command " + " ".join(command))
 
 
 def object_name(file: str) -> str:
@@ -264,8 +296,10 @@ def build_dosker(module: dict, arguments: argparse.Namespace) -> int:
     (staging / "LINK.RSP").write_bytes(dosker_link_rsp(module).encode())
     container = container_name("screamer-build", name, 24)
     WORK_DIR.mkdir(parents=True, exist_ok=True)
+    started = time.monotonic()
+    command: list[str] = []
     try:
-        client.start(
+        command = client.start(
             DOSKER_IMAGE,
             container,
             volumes=[
@@ -275,6 +309,7 @@ def build_dosker(module: dict, arguments: argparse.Namespace) -> int:
                     read_only=True,
                 )
             ],
+            engine="qemu",
         )
         client.exec(container, "MD C:\\WORK", timeout=10)
         files = [staging / source.upper() for source in SHARED_SOURCES]
@@ -289,8 +324,24 @@ def build_dosker(module: dict, arguments: argparse.Namespace) -> int:
         result = client.exec(
             container, "C:\\WORK\\BUILD.BAT", workdir="C:\\WORK", timeout=600
         )
+        duration_s = time.monotonic() - started
+        image_digest = client.image_digest(DOSKER_IMAGE)
+        evidence = {
+            "backend": "dosker",
+            "image": DOSKER_IMAGE,
+            "image_digest": image_digest,
+            "engine": "qemu",
+            "agent_version": client.version(),
+            "exit_code": result.exit_code,
+            "duration_s": duration_s,
+            "output_sha256": text_digest(result.output),
+        }
         if result.exit_code != 0:
             sys.stdout.write(result.output)
+            print_human_evidence(
+                DOSKER_IMAGE, image_digest, "qemu", result.exit_code, command
+            )
+            print(evidence_line(evidence))
             print(f"error: the build of {name} failed", file=sys.stderr)
             return 1
         artifacts = [(dosker_exe_name(module["exe"]), module["exe"])]
@@ -302,6 +353,10 @@ def build_dosker(module: dict, arguments: argparse.Namespace) -> int:
             )
     finally:
         client.remove(container)
+    print_human_evidence(
+        DOSKER_IMAGE, image_digest, "qemu", result.exit_code, command
+    )
+    print(evidence_line(evidence))
     print(f"built {name}: " + ", ".join(str(WORK_DIR / h) for _, h in artifacts))
     return 0
 
@@ -329,32 +384,53 @@ def command_build(name: str, arguments: argparse.Namespace) -> int:
         shutil.copy2(REBUILD_DIR / source, WORK_DIR / source)
     for source in module["sources"]:
         shutil.copy2(REBUILD_DIR / source["file"], WORK_DIR / source["file"])
+    command = [
+        DOCKER,
+        "run",
+        "--rm",
+        "-v",
+        f"{WORK_DIR}:/w",
+        "-w",
+        "/w",
+        IMAGE,
+        "sh",
+        "-c",
+        "set -e\n" + build_script(module),
+    ]
+    started = time.monotonic()
     completed = subprocess.run(
-        [
-            DOCKER,
-            "run",
-            "--rm",
-            "-v",
-            f"{WORK_DIR}:/w",
-            "-w",
-            "/w",
-            IMAGE,
-            "sh",
-            "-c",
-            "set -e\n" + build_script(module),
-        ],
+        command,
         capture_output=True,
         text=True,
     )
     sys.stdout.write(completed.stdout)
     sys.stderr.write(completed.stderr)
+    image_digest = IMAGE.split("@", 1)[-1]
+    evidence = {
+        "backend": "legacy",
+        "image": IMAGE,
+        "image_digest": image_digest,
+        "engine": "docker",
+        "agent_version": "none",
+        "exit_code": completed.returncode,
+        "duration_s": time.monotonic() - started,
+        "output_sha256": text_digest(completed.stdout + completed.stderr),
+    }
     if completed.returncode != 0:
+        print_human_evidence(
+            IMAGE, image_digest, "docker", completed.returncode, command
+        )
+        print(evidence_line(evidence))
         print(f"error: the build of {name} failed", file=sys.stderr)
         return 1
     artifacts = [module["exe"]]
     if "map" in module:
         artifacts.append(module["map"])
-    print(f"built {name}: " + ", ".join(str(WORK_DIR / h) for _, h in artifacts))
+    print_human_evidence(
+        IMAGE, image_digest, "docker", completed.returncode, command
+    )
+    print(evidence_line(evidence))
+    print(f"built {name}: " + ", ".join(str(WORK_DIR / h) for h in artifacts))
     return 0
 
 
@@ -379,9 +455,11 @@ def run_dosker(
     client = dosker.DoskerClient(arguments.dosker, arguments.data_root, WORK_DIR)
     client.check_version()
     container = container_name("screamer-run", name, 20)
+    started = time.monotonic()
+    command: list[str] = []
     result = None
     try:
-        client.start(RUN_IMAGE, container)
+        command = client.start(RUN_IMAGE, container, engine="qemu")
         client.copy_in(container, EXTENDER_201, "C:\\DOS4GW.EXE")
         client.copy_in(container, exe, f"C:\\{module['exe'].upper()}")
         result = client.exec(
@@ -392,7 +470,21 @@ def run_dosker(
         )
     finally:
         client.remove(container)
+    duration_s = time.monotonic() - started
     text = result.output if result is not None else ""
+    image_digest = client.image_digest(RUN_IMAGE)
+    exit_code = result.exit_code if result is not None else 1
+    evidence = {
+        "backend": "dosker",
+        "image": RUN_IMAGE,
+        "image_digest": image_digest,
+        "engine": "qemu",
+        "agent_version": client.version(),
+        "exit_code": exit_code,
+        "duration_s": duration_s,
+        "output_sha256": text_digest(text),
+        "extender_digest": file_digest(EXTENDER_201),
+    }
     output_path = WORK_DIR / recipe["output"]
     output_path.write_text(text)
     missing = missing_lines(recipe["expect"], text)
@@ -404,9 +496,17 @@ def run_dosker(
         for line in missing:
             print(f"error: the output lacks {line!r}", file=sys.stderr)
         sys.stdout.write(text)
+        print_human_evidence(
+            RUN_IMAGE, image_digest, "qemu", exit_code, command
+        )
+        print(evidence_line(evidence))
         return 1
     if show:
         sys.stdout.write(text)
+    print_human_evidence(
+        RUN_IMAGE, image_digest, "qemu", exit_code, command
+    )
+    print(evidence_line(evidence))
     print(
         f"ran {name}: {len(recipe['expect'])} markers found, "
         f"exit {result.exit_code}"
@@ -432,29 +532,43 @@ def command_run(name: str, show: bool, arguments: argparse.Namespace) -> int:
     debug_path = WORK_DIR / f"run_{name}.dbg"
     conf_path.write_text(conf_text(module, port))
     debug_path.write_text(run_script_text())
+    command = [
+        sys.executable,
+        str(DOSBOX_CONTROL),
+        "script",
+        "--file",
+        str(debug_path),
+        "--port",
+        str(port),
+        "--cwd",
+        str(WORK_DIR),
+        "--timeout",
+        str(recipe.get("timeout", 180)),
+        "--launch",
+        f"{DOSBOX} -nogui -conf run_{name}.conf",
+    ]
+    started = time.monotonic()
     completed = subprocess.run(
-        [
-            sys.executable,
-            str(DOSBOX_CONTROL),
-            "script",
-            "--file",
-            str(debug_path),
-            "--port",
-            str(port),
-            "--cwd",
-            str(WORK_DIR),
-            "--timeout",
-            str(recipe.get("timeout", 180)),
-            "--launch",
-            f"{DOSBOX} -nogui -conf run_{name}.conf",
-        ],
+        command,
         cwd=REPOSITORY_ROOT,
     )
+    duration_s = time.monotonic() - started
     text = ""
     output_path = WORK_DIR / recipe["output"]
     if output_path.is_file():
         data = output_path.read_bytes().replace(b"\x00", b"")
         text = data.decode("utf-8", "replace")
+    evidence = {
+        "backend": "legacy",
+        "image": "none",
+        "image_digest": "none",
+        "engine": "dosbox-x",
+        "agent_version": "none",
+        "exit_code": completed.returncode,
+        "duration_s": duration_s,
+        "output_sha256": text_digest(text),
+        "extender_digest": file_digest(WORK_DIR / "DOS4GW.EXE"),
+    }
     missing = missing_lines(recipe["expect"], text)
     if completed.returncode != 0 or missing:
         if completed.returncode != 0:
@@ -462,9 +576,17 @@ def command_run(name: str, show: bool, arguments: argparse.Namespace) -> int:
         for line in missing:
             print(f"error: the output lacks {line!r}", file=sys.stderr)
         sys.stdout.write(text)
+        print_human_evidence(
+            "none", "none", "dosbox-x", completed.returncode, command
+        )
+        print(evidence_line(evidence))
         return 1
     if show:
         sys.stdout.write(text)
+    print_human_evidence(
+        "none", "none", "dosbox-x", completed.returncode, command
+    )
+    print(evidence_line(evidence))
     print(f"ran {name}: {len(recipe['expect'])} markers found")
     return 0
 
