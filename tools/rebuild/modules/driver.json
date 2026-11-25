@@ -7,13 +7,22 @@
   "result": {
     "checks": {
       "behavior": {
+        "agent_version": "0.1.5",
+        "backend": "dosker",
         "detail": "the output holds every marker",
+        "duration_s": 8.710659333009971,
+        "engine": "qemu",
+        "exit_code": 0,
+        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
+        "image": "screamer-run:1",
+        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
+        "output_sha256": "sha256:f250b0ca51c571782db317463c75aaaa9a122b20da24942c876b5b9b7f5c6163",
         "verdict": "pass"
       }
     },
     "command": "python3 tools/rebuild/run.py run --module driver",
     "date": "2026-11-25",
-    "fingerprint": "sha256:06efa94fe0be684dc1ad68b4ae3c36e31f027415ca7aea01ef026f6786bbe0bc",
+    "fingerprint": "sha256:6419c7152c392134c8c37e422646c8b9e8911cf892c0a6d7abc702ee0039889d",
     "source_digest": "sha256:94633c923d23983e742fa45704f85762f7b566499a006ce6c9b150043bae15da",
     "tool": "run.py"
   },

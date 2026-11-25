@@ -280,7 +280,7 @@
         - `test_check_result_rejects_a_negative_duration` — the number bound.
     - **Verify:** `python3 -m unittest discover -s tools/rebuild/tests -p 'test_harness.py'`; `python3 -m unittest discover -s tools/rebuild/tests -p 'test_run.py'`; `python3 -m unittest discover -s tools/rebuild/tests -p 'test_schema.py'`; `python3 -m unittest discover -s tools/rebuild/tests -p 'test_store.py'`
 
-- [ ] **Task 4: Stabilize the input fingerprint and refresh the store**
+- [x] **Task 4: Stabilize the input fingerprint and refresh the store**
     - **Implements:** FR-018, NFR-004, design §Rollout And Compatibility
     - **Modify `tools/rebuild/store.py`**
         - `import dosker` — the pinned version input and the four file names.

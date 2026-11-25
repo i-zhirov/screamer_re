@@ -20,6 +20,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import dosker  # noqa: E402
 import schema  # noqa: E402
 import store  # noqa: E402
 
@@ -411,6 +412,79 @@ class StoreTestCase(unittest.TestCase):
                 rebuild, work, tools, original, documented, module
             ),
         )
+
+    def test_fingerprint_changes_with_doskerfile(self) -> None:
+        rebuild, work, tools, original, record, module = self.fingerprint_env()
+        doskerfiles = rebuild / "doskerfiles"
+        doskerfiles.mkdir(parents=True, exist_ok=True)
+        for name in dosker.DOSKERFILE_NAMES:
+            path = doskerfiles / name
+            path.write_bytes(b"FROM freedos:1.3\n")
+            before = self.fingerprint_of(
+                rebuild, work, tools, original, record, module
+            )
+            path.write_bytes(b"FROM freedos:1.4\n")
+            after = self.fingerprint_of(
+                rebuild, work, tools, original, record, module
+            )
+            self.assertNotEqual(before, after, name)
+
+    def test_fingerprint_changes_with_setup_digest(self) -> None:
+        rebuild, work, tools, original, record, module = self.fingerprint_env()
+        setup = self.root / "dosker" / "setup.json"
+        setup.parent.mkdir(parents=True, exist_ok=True)
+        setup.write_text(json.dumps({"base_digest": "sha256:" + "0" * 64}) + "\n")
+        before = self.fingerprint_of(rebuild, work, tools, original, record, module)
+        setup.write_text(json.dumps({"base_digest": "sha256:" + "1" * 64}) + "\n")
+        after = self.fingerprint_of(rebuild, work, tools, original, record, module)
+        self.assertNotEqual(before, after)
+
+    def test_fingerprint_ignores_the_map_creation_time(self) -> None:
+        rebuild, work, tools, original, record, module = self.fingerprint_env()
+        header = (
+            b"Open Watcom Linker Version 2.0 beta Oct 24 2026 05:08:27 (32-bit)\r\n"
+            b"Copyright (c) 2002-2026 The Open Watcom Contributors. All Rights Reserved.\r\n"
+            b"Portions Copyright (c) 1985-2002 Sybase, Inc. All Rights Reserved.\r\n"
+        )
+        (work / "free.map").write_bytes(
+            header + b"Created on:       26/11/25 15:09:10\r\n"
+        )
+        before = self.fingerprint_of(rebuild, work, tools, original, record, module)
+        (work / "free.map").write_bytes(
+            header + b"Created on:       27/11/25 16:10:11\r\n"
+        )
+        after = self.fingerprint_of(rebuild, work, tools, original, record, module)
+        self.assertEqual(before, after)
+
+    def test_fingerprint_changes_with_map_content(self) -> None:
+        rebuild, work, tools, original, record, module = self.fingerprint_env()
+        header = (
+            b"Open Watcom Linker Version 2.0 beta Oct 24 2026 05:08:27 (32-bit)\r\n"
+            b"Copyright (c) 2002-2026 The Open Watcom Contributors. All Rights Reserved.\r\n"
+            b"Portions Copyright (c) 1985-2002 Sybase, Inc. All Rights Reserved.\r\n"
+            b"Created on:       26/11/25 15:09:10\r\n"
+        )
+        (work / "free.map").write_bytes(header + b"Executable Image: one\r\n")
+        before = self.fingerprint_of(rebuild, work, tools, original, record, module)
+        (work / "free.map").write_bytes(header + b"Executable Image: two\r\n")
+        after = self.fingerprint_of(rebuild, work, tools, original, record, module)
+        self.assertNotEqual(before, after)
+
+    def test_fingerprint_changes_with_pinned_version(self) -> None:
+        rebuild, work, tools, original, record, module = self.fingerprint_env()
+        before = self.fingerprint_of(rebuild, work, tools, original, record, module)
+        with mock.patch.object(store.dosker, "PINNED_VERSION", "9.9.9"):
+            after = self.fingerprint_of(
+                rebuild, work, tools, original, record, module
+            )
+        self.assertNotEqual(before, after)
+
+    def test_fingerprint_accepts_a_missing_map(self) -> None:
+        rebuild, work, tools, original, record, module = self.fingerprint_env()
+        before = self.fingerprint_of(rebuild, work, tools, original, record, module)
+        (work / "free.map").unlink()
+        after = self.fingerprint_of(rebuild, work, tools, original, record, module)
+        self.assertNotEqual(before, after)
 
     def test_validate_record_address_mismatch(self) -> None:
         path = self.write_record(0x300EC, self.record(address="0x300f0"))

@@ -21,11 +21,28 @@
   "result": {
     "checks": {
       "behavior": {
+        "agent_version": "0.1.5",
+        "backend": "dosker",
         "detail": "the output holds every marker",
+        "duration_s": 7.485551791993203,
+        "engine": "qemu",
+        "exit_code": 0,
+        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
+        "image": "screamer-run:1",
+        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
+        "output_sha256": "sha256:c6bfb38880d89b1bb323a980e8c4422e2922499646ffc856c78b814b1eee496d",
         "verdict": "pass"
       },
       "build": {
+        "agent_version": "0.1.5",
+        "backend": "dosker",
         "detail": "the module builds",
+        "duration_s": 9.92767154199828,
+        "engine": "qemu",
+        "exit_code": 0,
+        "image": "freedos:1.3",
+        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
+        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
@@ -39,7 +56,7 @@
     },
     "command": "python3 tools/rebuild/run.py run --function 0x2aa84",
     "date": "2026-11-25",
-    "fingerprint": "sha256:3bccc12b8403c470a7700f7e0014a15ebd2830212642abdc70298e844d6882dc",
+    "fingerprint": "sha256:1977dfba49ac3938ed49c70dc018d253ec7698baa72b70bdac6dd1a3f0b7726b",
     "source_digest": "sha256:20ebf0df1e2e790c9d2d14180fdb3978883072c2c1549ea0aa057b082bdb4631",
     "tool": "run.py"
   },

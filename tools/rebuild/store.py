@@ -35,6 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import dosker  # noqa: E402
 import le  # noqa: E402
 import schema  # noqa: E402
 
@@ -57,6 +58,16 @@ TOOL_FILES = (
     "le.py",
 )
 MISSING = b"<missing>"
+SETUP_DIGEST_FIELDS = (
+    "dosker",
+    "base_digest",
+    "volume_digest",
+    "volume10_digest",
+    "extender_digest",
+    "run_image_digest",
+)
+MAP_CREATED_PREFIX = b"Created on:"
+MAP_CREATED_FIXED = b"Created on: <normalized>"
 UNCHANGED_DETAIL = "the inputs are unchanged since the previous run"
 STATUS_LADDER = (
     "unknown",
@@ -333,6 +344,68 @@ def _file_bytes(path: Path) -> bytes:
         return MISSING
 
 
+def _setup_fingerprint(path: Path) -> bytes:
+    """The selected setup digests and the sorted pool, or a missing marker.
+
+    The record holds absolute paths, which are not inputs.  A field that the
+    record omits and a broken record both contribute a fixed marker, so a
+    partial setup makes the record stale instead of raising.
+    """
+    try:
+        record = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return MISSING
+    if not isinstance(record, dict):
+        return MISSING
+    parts: list[bytes] = []
+    for name in SETUP_DIGEST_FIELDS:
+        value = record.get(name)
+        data = value.encode("utf-8") if isinstance(value, str) else MISSING
+        parts.append(name.encode("utf-8") + b"\x00" + data)
+    pool = record.get("pool")
+    entries: list[tuple[str, str]] = []
+    if isinstance(pool, list):
+        for entry in pool:
+            if not isinstance(entry, dict):
+                continue
+            name = entry.get("name")
+            digest = entry.get("digest")
+            if isinstance(name, str) and isinstance(digest, str):
+                entries.append((name, digest))
+    for name, digest in sorted(entries):
+        parts.append(
+            b"pool\x00" + name.encode("utf-8") + b"\x00" + digest.encode("utf-8")
+        )
+    return b"\x00".join(parts)
+
+
+def _normalized_map_bytes(path: Path) -> bytes:
+    """The map content with the creation time normalized, or a missing marker.
+
+    The linker writes the wall-clock time on the `Created on:` line, so two
+    builds of one module differ by that line alone.  Every other byte and line
+    ending is kept.
+    """
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return MISSING
+    normalized: list[bytes] = []
+    for line in data.splitlines(keepends=True):
+        if not line.startswith(MAP_CREATED_PREFIX):
+            normalized.append(line)
+            continue
+        ending = b""
+        if line.endswith(b"\r\n"):
+            ending = b"\r\n"
+        elif line.endswith(b"\n"):
+            ending = b"\n"
+        elif line.endswith(b"\r"):
+            ending = b"\r"
+        normalized.append(MAP_CREATED_FIXED + ending)
+    return b"".join(normalized)
+
+
 def _record_fields(record: dict) -> bytes:
     """The canonical bytes of the record fields that steer the declared checks."""
     fields = {
@@ -366,10 +439,12 @@ def compute_fingerprint(
 
     The inputs are, in order: the module recipe fields, the module sources by
     file name, the shared harness sources, the record fields that steer the
-    checks, the participating tool sources, the original image, and the built
+    checks, the participating tool sources, the four Doskerfiles, the pinned
+    Dosker version, the setup digests, the original image, and the built
     artifacts.  Every file is hashed by content, and a missing file contributes
     a fixed marker, so a deleted artifact or a moved game makes the record stale
-    instead of raising.
+    instead of raising.  The linker map is hashed with its `Created on:` line
+    normalized.
     """
     base = Path(rebuild_dir) if rebuild_dir is not None else REBUILD_DIR
     work = Path(work_dir) if work_dir is not None else WORK_DIR
@@ -391,10 +466,14 @@ def compute_fingerprint(
     feed("record", _record_fields(record))
     for name in TOOL_FILES:
         feed(f"tool:{name}", _file_bytes(tools / name))
+    for name in dosker.DOSKERFILE_NAMES:
+        feed(f"doskerfile:{name}", _file_bytes(base / "doskerfiles" / name))
+    feed("dosker_version", dosker.PINNED_VERSION.encode("utf-8"))
+    feed("dosker_setup", _setup_fingerprint(work.parent / "dosker" / "setup.json"))
     feed("original", _file_bytes(original_path))
     feed(f"exe:{module['exe']}", _file_bytes(work / module["exe"]))
     if "map" in module:
-        feed(f"map:{module['map']}", _file_bytes(work / module["map"]))
+        feed(f"map:{module['map']}", _normalized_map_bytes(work / module["map"]))
     return f"sha256:{digest.hexdigest()}"
 
 

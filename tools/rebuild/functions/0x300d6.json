@@ -28,7 +28,7 @@
     },
     "command": "python3 tools/rebuild/run.py run --function 0x300d6",
     "date": "2026-11-25",
-    "fingerprint": "sha256:321fa9cdc9ea2d7c330baff64f8a5382cca277e21a8e6aa894511c3f3bd4bc6e",
+    "fingerprint": "sha256:afa04bb5c7dff84c31592537d8bcc0d94b73f648c85e73e4c3f268714b8d6c33",
     "source_digest": "sha256:2f3da4b333f8665ba1630be7eeff8e23357275e9ebcc1c0f70f07c2e13713d3c",
     "tool": "run.py"
   },

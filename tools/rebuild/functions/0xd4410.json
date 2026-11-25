@@ -17,7 +17,15 @@
   "result": {
     "checks": {
       "build": {
+        "agent_version": "0.1.5",
+        "backend": "dosker",
         "detail": "the module builds",
+        "duration_s": 10.383052082994254,
+        "engine": "qemu",
+        "exit_code": 0,
+        "image": "freedos:1.3",
+        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
+        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
@@ -31,7 +39,7 @@
     },
     "command": "python3 tools/rebuild/run.py run --function 0xd4410",
     "date": "2026-11-25",
-    "fingerprint": "sha256:58bdc5c480b5d7e8db53d754c9b7602bde1861875d450a5c5abe49c5ba954cef",
+    "fingerprint": "sha256:856ee1d2fb5401d96a7765fb5cd6c18d548f743734d9e66f7ee3a4469defbfa9",
     "source_digest": "sha256:c2edc390f20bf08a7f59f5dc6bdeb06ecda34dd1c151292344eb49bf3650db82",
     "tool": "run.py"
   },
