@@ -20248,3 +20248,53 @@ temporary `-od` recipe.
   dosker`; `... --recheck-record 0x10020 ...`; `... --recheck-record 0x1057c
   ...`; the comparison of the current records with
   `git show 536030c:tools/rebuild/functions/<address>.json`.
+
+## The Dosker result evidence and the holder retry
+
+- Observation: the client removes the failed container when a start reports an
+  empty volume holder, deletes the empty holder of each attached volume, and
+  retries at most three times.  The run log holds each attempt.  The
+  regression tests in `tools/rebuild/tests/test_dosker.py` exercise the retry.
+  The full 8-worker pass had no holder failure, and its log holds no
+  `invalid volume holder` line.
+- Observation: one build result holds `backend`, `image`, `image_digest`,
+  `engine`, `agent_version`, `exit_code`, `duration_s`, and `output_sha256`.
+  One run result adds `extender_digest`.  The run prints the image tag, the
+  digest, the engine command, and the guest exit code.  The `0x300ec` smoke
+  build records `freedos:1.3` and
+  `sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f`.
+  The smoke run records `screamer-run:1` and
+  `sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018`,
+  the extender digest
+  `sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919`,
+  and exit 0.
+- Observation: two builds of `0x300ec` give one fingerprint although the map
+  creation time differs, because the fingerprint normalizes the `Created on:`
+  line.  The full pass refreshes the store once.  The first pass reports 948
+  records: 33 pass, 221 fail, and 694 skip.  The second `--skip-unchanged`
+  pass reports 254 pass, 0 fail, and 694 skip.
+- Observation: Dosker 0.1.5 exposes one release version.  It exposes no
+  separate guest agent version and no engine version field.  `dosker doctor`
+  lists the engine versions but no guest agent version.  The tools record
+  the pinned release `0.1.5` as `agent_version` and the engine name as
+  `engine`.
+- Evidence: `dosker --version`; `dosker doctor`;
+  `python3 tools/rebuild/run.py run --all --backend dosker --jobs 8
+  --toolchain-volumes "screamer-watcom-v2-tools,screamer-watcom-v2-tools-1,screamer-watcom-v2-tools-2,screamer-watcom-v2-tools-3,screamer-watcom-v2-tools-4,screamer-watcom-v2-tools-5,screamer-watcom-v2-tools-6,screamer-watcom-v2-tools-7"
+  --original "$HOME/Documents/Screamer.app/Contents/Resources/game/STARTH.EXE"`;
+  the same command with `--skip-unchanged`;
+  `python3 tools/rebuild/store.py check`;
+  `python3 tools/rebuild/pipeline_check.py --game-dir
+  "$HOME/Documents/Screamer.app/Contents/Resources/game" --skip-runtime
+  --skip-cross`;
+  `python3 -m unittest discover -s tools/rebuild/tests`;
+  `work/rebuild/logs/run-20261125-231019.log` (948 records: 33 pass, 221
+  fail, 694 skip; no holder failure);
+  `work/rebuild/logs/run-20261125-231024.log` (254 pass, 0 fail, 694 skip).
+  The pipeline reports 286 checks with one expected failure, because the
+  compatibility whole image differs.  The stage 11 record comparison is 254 of
+  254, and stage 12 reports 0 violations.  The coverage report holds code
+  linked 102951, code gap 234129, data gap 25259, unmodeled 587910, and the
+  verdict `unmodeled`.  The four Doskerfile sources are
+  `tools/rebuild/doskerfiles/base.Doskerfile`, `v2.Doskerfile`,
+  `10a.Doskerfile`, and `run.Doskerfile`.

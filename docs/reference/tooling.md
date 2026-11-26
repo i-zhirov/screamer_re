@@ -315,6 +315,30 @@ they cannot live in the 32 MiB base image.  The 10.0a compiler is
 `BINB/WCC386.EXE`.  The 8.3 check is case-insensitive, because the V2 tree uses
 lowercase names.
 
+The four Doskerfile sources are
+`tools/rebuild/doskerfiles/base.Doskerfile`, `v2.Doskerfile`,
+`10a.Doskerfile`, and `run.Doskerfile`.  `dosker_setup.py` builds the base
+from `base.Doskerfile` and the run image from `run.Doskerfile`.
+`v2.Doskerfile` and `10a.Doskerfile` pin the same `freedos:1.3` base and are
+fingerprint inputs, not build inputs.  The toolchain lives in the volume.
+
+An empty volume holder stops a start with `invalid volume holder`.  The client
+removes the failed container, deletes an empty holder of each attached
+volume, and retries at most three times.  It raises the Dosker error after the
+last attempt.
+
+Every build and run prints one `harness-evidence: {...}` line with the result
+facts: `backend`, `image`, `image_digest`, `engine`, `agent_version`,
+`exit_code`, `duration_s`, `output_sha256`, and, for a run,
+`extender_digest`.  It also prints the human facts `evidence: image TAG
+DIGEST engine ENGINE exit CODE` and `evidence: command ...`.
+
+The fingerprint inputs are the four Doskerfile digests, the setup digests
+(`dosker`, `base_digest`, `volume_digest`, `volume10_digest`,
+`extender_digest`, `run_image_digest`, and the sorted pool names and digests),
+the pinned version `dosker.PINNED_VERSION`, and the linker map with its
+`Created on:` line normalized.
+
 The `--backend dosker` behavior run uses the DOS/4G 2.01a extender, which
 `dosker_setup.py` extracts from the pinned DOSBox-X at `0x7cfc67` (353,668
 bytes, SHA-256 `87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919`).
@@ -682,6 +706,7 @@ The files:
 python3 tools/rebuild/harness.py build --module free
 python3 tools/rebuild/harness.py run --module free
 python3 tools/rebuild/run.py run --all
+python3 tools/rebuild/run.py run --all --backend dosker --jobs 8 --toolchain-volumes "screamer-watcom-v2-tools,screamer-watcom-v2-tools-1,screamer-watcom-v2-tools-2,screamer-watcom-v2-tools-3,screamer-watcom-v2-tools-4,screamer-watcom-v2-tools-5,screamer-watcom-v2-tools-6,screamer-watcom-v2-tools-7" --original ~/Documents/Screamer.app/Contents/Resources/game/STARTH.EXE
 python3 tools/rebuild/run.py run --all --skip-unchanged --backend dosker --jobs 4 --toolchain-volumes "screamer-watcom-v2-tools,screamer-watcom-v2-tools-1,screamer-watcom-v2-tools-2,screamer-watcom-v2-tools-3"
 python3 tools/rebuild/run.py run --all --strict
 python3 tools/rebuild/run.py run --recheck-record 0x300ec
@@ -696,6 +721,10 @@ python3 tools/rebuild/callgraph.py build
 python3 tools/rebuild/callgraph.py check
 python3 tools/rebuild/view.py html
 ```
+
+The first full pass after a fingerprint change re-verifies every record once.
+The `--skip-unchanged` pass then skips every unchanged record.  `store.py
+check` validates the refreshed store.
 
 `run.py --jobs N` runs N records in parallel.  Each worker uses its own
 container and its own V2 toolchain volume, because Dosker attaches a named

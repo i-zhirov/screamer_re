@@ -106,6 +106,7 @@ screamer_re/
 │   │   ├── harness.py         # the pinned container and DOSBox-X harness
 │   │   ├── dosker.py          # the Dosker CLI client
 │   │   ├── dosker_setup.py    # the V2 and 10.0a volumes, the screamer-run:1 image, and the extender
+│   │   ├── doskerfiles/       # the four Doskerfile sources: base, v2, 10a, and run
 │   │   ├── harness_dos.py     # the period Watcom 10.0a build under DOSBox-X
 │   │   ├── watcom10_setup.py  # fetch and extract the period Watcom 10.0a toolchain
 │   │   ├── run.py             # run the declared checks and print progress
@@ -455,15 +456,20 @@ through the store.
   fingerprint of a record covers the module recipe, the module sources, the
   shared harness sources (`chk.asm`, `stack.asm`, `cstart.c`), the record
   fields that steer the checks, the participating tools (`run.py`,
-  `harness.py`, `diff_module.py`, `store.py`, `le.py`), the original image, and
-  the built artifacts.  The fingerprint lives in the `result.fingerprint` of
-  the record, `store.compute_fingerprint` computes it, and `run.py
-  --skip-unchanged` uses it.  `pipeline_check.py` verifies the stored
+  `harness.py`, `diff_module.py`, `store.py`, `le.py`), the original image, the
+  built artifacts, the four Doskerfile digests, the setup digests, the pinned
+  Dosker version, and the linker map with its `Created on:` line normalized.
+  The fingerprint lives in the `result.fingerprint` of the record,
+  `store.compute_fingerprint` computes it, and `run.py --skip-unchanged` uses
+  it.  `pipeline_check.py` verifies the stored
   fingerprint of an unchanged record itself.  A documentation-only change to a
   record (`evidence`, `notes`, `name`, `role`, `confidence`, `section`,
   `implementation`) must not invalidate a result.  The optional `implementation`
   field is `c` or `assembly`; the status page shows `asm` for `assembly` and
   `C` for `c`.
+- A non-skip build or behavior result records the evidence line with `backend`,
+  `image`, `image_digest`, `engine`, `agent_version`, `exit_code`,
+  `duration_s`, `output_sha256`, and, for a run, `extender_digest`.
 - A mutation that changes the record addresses must call `sync_extents()`.
   `save_record` marks a new address and `remove_record` marks a deletion, and
   the seed, the command dispatch, and the `atexit` hook call `sync_extents()`,

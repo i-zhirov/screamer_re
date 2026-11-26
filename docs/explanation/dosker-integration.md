@@ -136,9 +136,9 @@ A contributor prepares the environments.
 **Acceptance Scenarios**:
 
 1. **Given** a host with QEMU and the pinned inputs, **When** the contributor
-   runs `dosker_setup.py`, **Then** the tool builds the four images, prints
-   their tags and digests, and records the digests in
-   `work/dosker/images.json`.
+   runs `dosker_setup.py`, **Then** the tool builds the base and the run
+   images, prints their tags and digests, and records the digests in
+   `work/dosker/setup.json`.
 2. **Given** the images exist and their digests match, **When** the
    contributor runs the setup again, **Then** the tool builds nothing.
 
@@ -163,22 +163,24 @@ A contributor prepares the environments.
   `BUILD.BAT` batch file and a `LINK.RSP` response file, copy them into
   `C:\WORK`, run the batch with `dosker exec`, and copy the EXE and the MAP
   back. The batch sets `WATCOM=D:\WATCOM` on the toolchain volume.
-- **FR-007**: The build adapter MUST write no file into a live bind of the
-  host tree. It MUST use the sync bind fallback or a container copy.
+- **FR-007**: The build adapter MUST copy the sources into the container. It
+  MUST NOT write into a live bind of the host tree.
 - **FR-008**: `run.py` MUST own the sessions and stop each one in a `finally`
   block. A build session MUST cover at most 25 modules. A behavior session
   MUST cover one module. A harness call without a session name MUST start and
   stop its own container.
 - **FR-009**: The client MUST reject a staged name that is not 8.3 and a
   command longer than 127 characters before it starts a container.
-- **FR-010**: The run session MUST copy the shipped `DOS4GW.EXE` beside the
-  module EXE and MUST record its SHA-256 digest. The shipped extender is the
-  only supported one.
+- **FR-010**: The legacy run MUST copy the shipped `DOS4GW.EXE` beside the
+  module EXE. The Dosker run MUST copy the 2.01a extender. The result MUST
+  record the digest of the extender it copies.
 - **FR-011**: The run adapter MUST copy the run output to
   `work/rebuild/<output>` and apply the current marker rule.
-- **FR-012**: Every build and run result MUST record the backend, the image
-  tag, the image digest, the engine version, the agent version, the guest exit
-  code, and the duration.
+- **FR-012**: Every build and run result MUST record `backend`, `image`,
+  `image_digest`, `engine`, `agent_version`, `exit_code`, `duration_s`,
+  `output_sha256`, and, for a run, `extender_digest`. Dosker 0.1.5 exposes no
+  engine version field in the result and no separate guest agent version. The
+  result records the engine name.
 - **FR-013**: The whole-image tool MUST read a link plan from
   `tools/rebuild/link.json`.
 - **FR-014**: The whole-image tool MUST report the linked code bytes, the code
@@ -228,8 +230,7 @@ A contributor prepares the environments.
 | Copy limit | 16 MiB per file | The toolchain uses an image. It does not use `cp`. |
 | File names | 8.3 only | Stage every source and object with short names. |
 | Build and named volumes | QEMU only | The build uses the QEMU engine. |
-| Bind drives | D:, E:, F: only | Stage the module files on D:. |
-| Live bind (`vvfat`) | Can corrupt the host tree | Set `DOSKER_NO_VVFAT=1` and use the sync fallback. |
+| Bind drives | D:, E:, F: only | The build does not use a bind drive. The module files go to `C:\WORK`. The V2 volume is on `D:`. |
 | Image import | A raw disk only | Build images with `COPY` from a host tree. |
 | Snapshots | None | Out of scope. |
 | Sandbox | None | Use trusted inputs only. |
@@ -252,7 +253,7 @@ The design asks Dosker for two small changes:
 
 | Request | Why | Fallback |
 | --- | --- | --- |
-| A `--format json` option on `images` and `inspect`. | The client needs the image digest and the engine version. Text parsing is brittle. | Parse the current text output and record the risk. |
+| A `--format json` option on `images` and `inspect`. | The client needs the image digest and the engine name. Text parsing is brittle. | Parse the current text output and record the risk. |
 | Publish `DOSKER.EXE` with the release. | The FreeDOS base build needs the agent. CI should not compile it. | Build the agent with the Linux OpenWatcom V2 in the setup tool. |
 
 No other Dosker change is needed for this phase. The later options in
@@ -490,18 +491,39 @@ flowchart LR
 ```python
 PINNED_VERSION = "0.1.5"
 
+def start_arguments(reference: str, name: str,
+                    volumes: Sequence[Volume] = (),
+                    engine: str | None = None,
+                    boot_timeout: int = 120) -> list[str]: ...
+
 class ExecResult:
     exit_code: int
     output: str
     timed_out: bool
 
+class Volume:
+    name: str
+    drive: str
+    read_only: bool = False
+
 class DoskerClient:
     def __init__(self, binary: str, data_root: Path, work_dir: Path) -> None: ...
     def version(self) -> str: ...
-    def image_digest(self, tag: str) -> str: ...
-    def ensure_image(self, tag: str, context: Path) -> str: ...
-    def start(self, tag: str, name: str, boot_timeout: int = 60,
-              binds: Sequence[Bind] = (), volumes: Sequence[str] = ()) -> None: ...
+    def check_version(self) -> str: ...
+    def images(self) -> list[str]: ...
+    def image_exists(self, reference: str) -> bool: ...
+    def image_digest(self, reference: str) -> str: ...
+    def volumes(self) -> list[str]: ...
+    def volume_exists(self, name: str) -> bool: ...
+    def volume_create(self, name: str, size: str = TOOLCHAIN_SIZE) -> None: ...
+    def volume_image(self, name: str) -> Path: ...
+    def build_image(self, reference: str, context: Path) -> None: ...
+    def holder_path(self, name: str) -> Path: ...
+    def repair_holder(self, name: str) -> bool: ...
+    def start(self, reference: str, name: str,
+              volumes: Sequence[Volume] = (),
+              engine: str | None = None,
+              boot_timeout: int = 120) -> list[str]: ...
     def exec(self, name: str, command: str, workdir: str = "C:\\",
              timeout: int = 30) -> ExecResult: ...
     def copy_in(self, name: str, host: Path, guest: str) -> None: ...
@@ -509,31 +531,25 @@ class DoskerClient:
     def logs(self, name: str, kind: str = "container") -> str: ...
     def stop(self, name: str) -> None: ...
     def remove(self, name: str) -> None: ...
-
-class Session:
-    def exec(self, command: str, timeout: int = 30) -> ExecResult: ...
-    def copy_in(self, host: Path, guest: str) -> None: ...
-    def copy_out(self, guest: str, host: Path) -> None: ...
-    def close(self) -> None: ...
 ```
 
 - The client passes `DOSKER_ROOT` to the child as the data root.
-- `Bind` is a tuple `(drive, host_path, read_only)`. The drive is `D:`, `E:`,
-  or `F:`.
-- The client passes `DOSKER_NO_VVFAT=1` to the child when a bind uses a host
-  tree. It passes `DOSKER_QEMU` only when the caller sets it.
-- `Session.close()` stops and removes the container only when the session
-  owns the container. A named session belongs to the caller, so `close()`
-  does nothing.
-- The client sets a unique container name with a random suffix and removes
-  the container in a `finally` block. A named session skips the random
-  suffix. The owner of the name removes the container.
-- `start` is idempotent for a named session. It inspects the record, starts
-  the container when it is absent, and fails when the state is `Stopping` or
-  `Exited`.
-- **Failure Modes**: A missing binary raises `RuntimeError` with the expected
-  path. A version mismatch raises `ValueError`. A failed command raises
-  `RuntimeError` with the exit code and the last lines of the log.
+- `start_arguments` returns the exact `dosker run` argument list. `start`
+  returns the same list, and the run prints it as the engine command.
+- `Volume` names one volume, its drive, and its read-only flag. The drive is
+  `D:`, `E:`, or `F:`.
+- `holder_path` names the holder file of one volume. `repair_holder` deletes
+  an empty holder file and reports the removal.
+- A `Session` wrapper that holds one container and closes it is a Slice 3
+  decision. The current client starts and removes each container through
+  `DoskerClient`.
+- The harness sets a flat container name from the module name and a
+  six-character stable SHA-1 suffix, and removes the container in a `finally`
+  block.
+- **Failure Modes**: A missing binary raises `DoskerMissing` with the expected
+  path. A version mismatch raises `DoskerError`. A failed command raises
+  `DoskerError` with every output line, so a holder line is not lost when
+  another line comes last.
 
 ### Harness Command Line Additions
 
@@ -542,9 +558,12 @@ class Session:
 | `harness.py` | `--backend dosker\|legacy` | `dosker` | Select the environment. |
 | `harness.py` | `--dosker PATH` | `dosker` from `PATH` | The binary. |
 | `harness.py` | `--data-root PATH` | `work/dosker/root` | The Dosker store. |
-| `harness.py` | `--qemu PATH` | `qemu-system-i386` from `PATH` | The engine program. |
-| `harness.py` | `--session NAME` | absent | Attach to a container that `run.py` owns. The caller stops it. |
-| `harness_dos.py` | `--backend`, `--dosker`, `--data-root` | as above | The same. |
+| `harness.py` | `--toolchain-volume NAME` | `screamer-watcom-v2-tools` | The toolchain volume of the build. |
+| `harness_dos.py` | `--module NAME` | required | The module record name. |
+| `harness_dos.py` | `--timeout SECONDS` | `600` | The build timeout. |
+
+The `harness_dos.py` backend options (`--backend`, `--dosker`, `--data-root`)
+are a Slice 2 decision. The current tool has no backend option.
 
 The exit code map stays:
 
@@ -556,6 +575,12 @@ The exit code map stays:
 | 3 | The environment is absent (Docker, DOSBox-X, or Dosker). |
 
 ### Doskerfiles
+
+The four sources are `tools/rebuild/doskerfiles/base.Doskerfile`,
+`v2.Doskerfile`, `10a.Doskerfile`, and `run.Doskerfile`. `prepare` builds
+from `base.Doskerfile` and `run.Doskerfile`. `v2.Doskerfile` and
+`10a.Doskerfile` pin the same base image and are fingerprint inputs, not
+build inputs. The toolchain lives in the volume.
 
 The V2 toolchain is 121 MiB. The FreeDOS base is 32 MiB. A `COPY` of the
 toolchain into the base fails at the `RUN` step with
@@ -649,8 +674,8 @@ Rules:
 - **Interface**:
   - `dosker_setup.py [--dosker PATH] [--data-root PATH] [--toolchain PATH]
     [--toolchain10 PATH] [--check]`
-  - `--check` verifies the pin, the volumes, the extender, and the 8.3 names,
-    and builds nothing.
+  - `--check` verifies the pin, the four Doskerfile sources, the volumes, the
+    run image, the extender, and the pool. The 8.3 check runs during prepare.
   - Without `--check`, the tool creates a missing volume, copies a missing
     toolchain, and leaves a present volume alone.
 - **Output**: `work/dosker/setup.json` with the base, the V2 volume, the
@@ -678,8 +703,9 @@ Rules:
 
 | Entity | Location | Fields |
 | --- | --- | --- |
-| Image record | `work/dosker/images.json` | `tag`, `digest`, `dosker_version`, `inputs[]`, `built_at` |
-| Build result | module record `result` | `backend`, `image_tag`, `image_digest`, `engine`, `agent_version`, `exit_code`, `duration_s`, `output_sha256` |
+| Setup record | `work/dosker/setup.json` | `dosker`, `data_root`, `base`, `base_digest`, `volume`, `volume_image`, `volume_digest`, `pool[]`, `toolchain`, `volume10`, `volume10_image`, `volume10_digest`, `toolchain10`, `dosbox_x`, `extender`, `extender_digest`, `run_image`, `run_image_digest` |
+| Build result | module record `result` | `backend`, `image`, `image_digest`, `engine`, `agent_version`, `exit_code`, `duration_s`, `output_sha256` |
+| Run result | module record `result` | `backend`, `image`, `image_digest`, `engine`, `agent_version`, `exit_code`, `duration_s`, `output_sha256`, `extender_digest` |
 | Link plan | `tools/rebuild/link.json` | `version`, `toolchain`, `engine`, `link_options[]`, `runtime_libs[]`, `order[]`, `unmodeled[]` |
 | Coverage report | `work/rebuild/image_coverage.json` | `total_bytes`, `code_linked`, `code_gap`, `data_gap`, `regions[]`, `verdict` |
 
@@ -690,18 +716,20 @@ output, and they stay out of git.
 
 ### Result Evidence
 
-A build result adds these fields to the existing `checks` object:
+A build result adds these eight fields to the existing `checks` object. A run
+result adds `extender_digest` to the same set.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `backend` | string | `dosker` or `legacy` |
 | `image` | string | The image tag |
 | `image_digest` | string | The OCI digest |
-| `engine` | string | `qemu`, `dosbox-x`, or `bochs` |
-| `agent_version` | string | The agent version |
+| `engine` | string | The engine name: `qemu`, `docker`, or `dosbox-x` |
+| `agent_version` | string | The pinned Dosker release when no separate guest agent version is exposed |
 | `exit_code` | integer | The guest exit code |
 | `duration_s` | number | The wall time |
 | `output_sha256` | string | The digest of the captured output |
+| `extender_digest` | string | The digest of the extender that the run copies |
 
 ### Coverage Verdicts
 
@@ -724,7 +752,7 @@ A build result adds these fields to the existing `checks` object:
 | `exec` returns 125 | 1 | Print the container state and the container log tail. |
 | A staged name is not 8.3 | 1 | Name the file and the rule. |
 | A command exceeds 127 characters | 1 | Name the line and the limit. |
-| A live bind would write to the host tree | 1 | Stop and require the sync fallback. |
+| The volume holder is empty | retry | Remove the failed container, delete the empty volume holder, and retry at most three times. Fail with the Dosker error after the last attempt. |
 | The artifact is missing after the batch | 1 | Print `BUILD.LOG` and the batch exit code. |
 | The run output is absent | 1 | Print the run command and the guest output. |
 | The whole image is absent | skip | Keep the stage 11 skip. |
@@ -735,8 +763,7 @@ A build result adds these fields to the existing `checks` object:
 - Dosker does not sandbox an image. QEMU TCG is not a security boundary.
   Every input here is trusted: the shipped game, the two toolchains, and the
   project sources. The design adds no network service and no remote image.
-- The child environment is explicit. The client sets only `DOSKER_ROOT`,
-  `DOSKER_NO_VVFAT`, and an optional `DOSKER_QEMU`.
+- The child environment is explicit. The client sets only `DOSKER_ROOT`.
 - The images hold no secret. The distribution holds no secret.
 - The 10.0a CD image is abandonware. It stays local under `work/`. The host
   tree holds the extracted files.
@@ -754,7 +781,9 @@ A build result adds these fields to the existing `checks` object:
   facts.
 - **NFR-004**: The build MUST be reproducible. The image timestamps are
   fixed. The migration test checks the compiler output for stable bytes. The
-  result records the input digests.
+  result records the input digests. The fingerprint MUST include the four
+  Doskerfile digests, the setup digests, and the pinned version, and it MUST
+  normalize the map `Created on:` line.
 - **NFR-005**: The tools MUST work on macOS arm64 (QEMU TCG) and Linux
   x86_64.
 
@@ -773,8 +802,9 @@ A build result adds these fields to the existing `checks` object:
   image and the behavior markers. A test-EXE byte difference alone does not
   block the switch, because the static data order can differ. Record the
   compiler builds and the results.
-- **Image test** (`DOSKER_INTEGRATION=1`): Build the four images in a
-  temporary data root. Record the digests. A second run MUST build nothing.
+- **Image test** (`DOSKER_INTEGRATION=1`): Build the base and the run images;
+  verify the four Doskerfile sources. Record the digests. A second run MUST
+  build nothing.
 - **Tool checks**: Run each changed tool against the shipped artifacts. Run
   the syntax gate. Run `pipeline_check.py --skip-runtime --skip-cross` and
   compare the check count.
@@ -797,12 +827,13 @@ The phases are:
 
 The compatibility rules are:
 
-- A record result built by the legacy backend stays valid. The backend is
-  evidence, not a status input.
-- The fingerprint gains the client, the Doskerfiles, the image digests, and
-  the version. The first run after the change re-verifies every record once.
-- The status page shows the backend in the evidence. No new status value is
-  added.
+- A record result built by the legacy backend stays valid. The result holds
+  the backend; the status page does not render it in this slice. The backend
+  is evidence, not a status input.
+- The fingerprint rule names the four Doskerfiles, the setup digests, the
+  pinned version, and the map with its `Created on:` line normalized. The
+  first run after the change re-verifies every record once.
+- No new status value is added.
 
 ## Risks
 
@@ -813,7 +844,6 @@ The compatibility rules are:
 | The toolchain exceeds the base image. | The `RUN` fails with no space. | Use the toolchain volume. See RD-004. |
 | The FreeDOS base rejects the V2 DOS/4GW stub. | The behavior run fails. | The setup extracts the DOS/4G 2.01a from the pinned DOSBox-X; the 2.01a accepts the stub. See RD-005. |
 | QEMU TCG boot time slows the record run. | Long CI runs. | Batch the builds. The behavior run boots once per module, as the Docker baseline does. Measure. Use a snapshot later. |
-| A live bind corrupts the host tree. | Lost work. | Force the sync fallback. Reject a live bind in the client. |
 | Dosker 0.1.5 is young. | A bug blocks the build. | Pin the release. Keep the change small. File the fix in Dosker. |
 | The whole image has no data model. | The gate cannot pass. | Report coverage. Do not claim a pass. |
 | CI cannot build the FreeDOS base. | No images in CI. | Cache the image store. Pin the agent binary and the FreeDOS ZIP. |

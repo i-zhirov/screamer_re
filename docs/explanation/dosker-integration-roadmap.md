@@ -83,7 +83,7 @@ for the existing backend and the existing image path. It is standalone because
 a stable, identified result is the base of the 10.0a comparison, the CI
 baseline, and the acceptance evidence.
 
-- **Status:** In Progress
+- **Status:** Implemented
 - **Depends on:** —
 - **Requirements:** FR-010, FR-012, FR-018, NFR-003, NFR-004
 - **Manual prerequisites:** None for the retry and the metadata. The agent
@@ -116,12 +116,12 @@ the gate, because the static data order can differ (RD-001).
 The slice is standalone because the 10.0a path is one complete build path with
 one clear pass or fail. It does not change the default backend.
 
-- **Status:** Unplanned
+- **Status:** Planned
 - **Depends on:** Slice 1 (reliability)
 - **Requirements:** FR-001, FR-004, FR-017, SC-001, SC-002
 - **Manual prerequisites:** None. The 10.0a volume and the extracted tree are
   restored.
-- **Plan:** —
+- **Plan:** `docs/explanation/dosker-integration-plan-10a-backend.md`
 - **Done when:** `harness_dos.py build --module free --backend dosker`
   produces the same identity verdict as the baseline, and the built module
   gives the same behavior markers through the existing run path. The 10.0a

@@ -5,7 +5,7 @@
 > Verify command passes.
 
 - **Date**: 2026-11-25
-- **Status**: In Progress
+- **Status**: Implemented
 - **Design**: `docs/explanation/dosker-integration.md`
 - **Roadmap**: `docs/explanation/dosker-integration-roadmap.md` — slice: reliability
 - **Depends on**: —
@@ -323,7 +323,7 @@
       The run writes no false pass for a timeout, a marker miss, or a failed
       identity.
 
-- [ ] **Task 5: Record the design, tooling, and finding**
+- [x] **Task 5: Record the design, tooling, and finding**
     - **Implements:** FR-010, FR-012, FR-018, NFR-003, NFR-004 (documentation)
     - **Modify `docs/explanation/dosker-integration.md`**
         - Data Model — rename the build result `image_tag` to `image`; add a
@@ -416,3 +416,22 @@
           the unit suite command, the run log path, and the four Doskerfile
           paths.
     - **Verify:** `python3 -m py_compile tools/rebuild/dosker.py tools/rebuild/dosker_setup.py tools/rebuild/harness.py tools/rebuild/run.py tools/rebuild/store.py tools/rebuild/schema.py`; `python3 tools/rebuild/store.py check`; `python3 tools/rebuild/docs.py check`
+
+## Deviations
+
+- The holder retry reuses the read-only V2 volume. It removes the failed
+  container and deletes an empty holder file. A fresh 256 MiB volume copy is
+  not used, because the volume is shared and read-only.
+- The evidence fields live on each build or behavior check result. A build
+  result omits `extender_digest`; a run result includes it.
+- `agent_version` is the pinned Dosker release. `engine` is the engine name.
+  Dosker 0.1.5 exposes no separate agent or engine version field. The design
+  records this limit.
+- The setup pool is an intentional fingerprint input. A changed worker count
+  refreshes the store once.
+- The full write pass refreshed every stored fingerprint once after the
+  fingerprint change.
+- The legacy run records the DOSBox-X control process code as `exit_code`,
+  because the guest code is not available.
+- The design keeps the `Session` wrapper and the `harness_dos.py` backend
+  options as later-slice decisions.
