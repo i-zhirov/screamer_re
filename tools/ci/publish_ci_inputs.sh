@@ -7,8 +7,9 @@
 #     [--release TAG] [--out-dir DIR] [--game PATH] [--data-root PATH] \
 #     [--setup PATH] [--extender PATH] [--dry-run] [--watch]
 #
-# --linux-bin and --macos-bin each hold the platform `dosker` and `dosbox-x`.
-# The Linux directory also holds the DOSBox-X data as `share/dosbox-x`.
+# --linux-bin and --macos-bin each hold the platform `dosker`.  The Linux
+# directory also holds `dosbox-x` and its data as `share/dosbox-x`.  The macOS
+# job does not need DOSBox-X, because the asset already holds the extender.
 # The script seals the Linux and macOS assets, publishes them to one release,
 # sets the SCREAMER_CI_PASSPHRASE secret and the four bundle variables, and
 # prints the trigger.  --watch waits for a pushed pipeline run and downloads
@@ -109,8 +110,8 @@ for path in "$game" "$data_root" "$setup" "$extender" "$linux_bin" "$macos_bin";
 done
 for name in dosker dosbox-x; do
     [ -f "$linux_bin/$name" ] || { echo "missing $linux_bin/$name" >&2; exit 2; }
-    [ -f "$macos_bin/$name" ] || { echo "missing $macos_bin/$name" >&2; exit 2; }
 done
+[ -f "$macos_bin/dosker" ] || { echo "missing $macos_bin/dosker" >&2; exit 2; }
 
 if [ -z "$repo" ]; then
     command -v gh >/dev/null 2>&1 || { echo "gh is missing; pass --repo" >&2; exit 2; }

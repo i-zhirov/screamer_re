@@ -301,8 +301,6 @@ jobs:
         run: |
           dosker --version
           dosker --version | grep -q 0.1.5
-          dosbox-x --version
-          dosbox-x --version | grep -q 2026.10.01
           echo "DOSKER_VERSION=$(dosker --version | head -n 1)" >> "$GITHUB_ENV"
           echo "QEMU_VERSION=$(qemu-system-i386 --version | head -n 1)" >> "$GITHUB_ENV"
       - name: link the default game directory

@@ -44,8 +44,10 @@ artifact.  The 10.0a toolchain is inside the asset.
   decrypt step through `${{ secrets.SCREAMER_CI_PASSPHRASE }}`.  It never
   prints the passphrase and never writes it to a file.
 - **Asset layout**: `game/STARTH.EXE`, `game/DOS4GW.EXE`, `dosker/root/` (the
-  prepared image store), `dosker/setup.json`, `dosker/DOS4GW.EXE`, `bin/dosker`,
-  `bin/dosbox-x`, and `bin/share/dosbox-x` (the DOSBox-X data).
+  prepared image store), `dosker/setup.json`, `dosker/DOS4GW.EXE`, and
+  `bin/dosker`.  The Linux asset also holds `bin/dosbox-x` and
+  `bin/share/dosbox-x` (the DOSBox-X data); the macOS asset does not, because the
+  asset already holds the extender.
 - **Encryption**: `openssl enc -aes-256-cbc -pbkdf2 -salt -iter 200000`; the
   decrypt uses the same `-iter 200000`.  The owner seals the asset with
   `tools/ci/seal_ci_inputs.sh`.
@@ -76,8 +78,8 @@ SCREAMER_CI_PASSPHRASE=... sh tools/ci/publish_ci_inputs.sh \
   --linux-bin PATH --macos-bin PATH
 ```
 
-Each `--linux-bin` and `--macos-bin` directory holds the platform `dosker` and
-`dosbox-x`.  The Linux directory also holds the DOSBox-X data as
+Each `--linux-bin` and `--macos-bin` directory holds the platform `dosker`.
+The Linux directory also holds `dosbox-x` and the DOSBox-X data as
 `share/dosbox-x`.  The script seals both assets with `seal_ci_inputs.sh`, creates or
 updates the `ci-inputs` release, sets `SCREAMER_CI_PASSPHRASE`, and sets the
 four bundle variables.  It prints the trigger.  `--dry-run` prints the plan and
@@ -88,7 +90,7 @@ The passphrase is never printed.
 ## Runner prerequisites
 
 Both jobs use a public runner.  Python 3.14 comes from `actions/setup-python`.
-The pinned Dosker and DOSBox-X come from the asset.
+The pinned Dosker comes from the asset.  The Linux asset also holds DOSBox-X.
 
 | Runner | Prerequisites |
 | --- | --- |
