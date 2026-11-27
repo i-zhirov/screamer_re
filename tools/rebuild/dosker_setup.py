@@ -3,11 +3,11 @@
 The setup checks the pinned Dosker version, ensures the FreeDOS base image,
 creates the two 256 MiB toolchain volumes, copies the DOS-hosted OpenWatcom V2
 tree and the period Watcom 10.0a tree into them, extracts the DOS/4G 2.01a
-extender from the pinned DOSBox-X binary, and builds the `screamer-run:1` run
-image with the extender.  The V2 toolchain is 121 MiB, so it
-cannot live in the 32 MiB FreeDOS image.  The 2.01a extender is the one the
-FreeDOS base accepts; the shipped 1.95 and the V2 1.97 reject the V2 test stub
-with DOS/4GW error 1012.  The setup records the digests under
+extender from the pinned DOSBox-X binary or reuses a pre-placed extender, and
+builds the `screamer-run:1` run image with the extender.  The V2 toolchain is
+121 MiB, so it cannot live in the 32 MiB FreeDOS image.  The 2.01a extender is
+the one the FreeDOS base accepts; the shipped 1.95 and the V2 1.97 reject the
+V2 test stub with DOS/4GW error 1012.  The setup records the digests under
 `work/dosker/setup.json`.
 
 Usage:
@@ -78,6 +78,13 @@ def file_digest(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1048576), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def reuse_extender(out: Path, digest: str = EXTENDER_SHA256) -> bool:
+    """True when a pre-placed extender already matches the pinned digest."""
+    if not out.is_file():
+        return False
+    return file_digest(out) == digest
 
 
 def extract_extender(
@@ -280,13 +287,18 @@ def prepare(arguments: argparse.Namespace) -> int:
         raise ValueError(
             "the Watcom 10.0a toolchain is not on the volume after the copy"
         )
-    dosbox_x = arguments.dosbox_x or shutil.which("dosbox-x")
-    if dosbox_x is None:
-        raise ValueError(
-            "pass --dosbox-x, or install dosbox-x, to extract the DOS/4G 2.01a"
-        )
     extender = arguments.extender
-    extender_digest = extract_extender(Path(dosbox_x), extender)
+    if reuse_extender(extender):
+        extender_digest = EXTENDER_SHA256
+        dosbox_x = None
+        print("setup: DOS/4G 2.01a extender reused")
+    else:
+        dosbox_x = arguments.dosbox_x or shutil.which("dosbox-x")
+        if dosbox_x is None:
+            raise ValueError(
+                "pass --dosbox-x, or install dosbox-x, to extract the DOS/4G 2.01a"
+            )
+        extender_digest = extract_extender(Path(dosbox_x), extender)
     ensure_run_image(client, extender)
     record = {
         "dosker": client.version(),
@@ -312,7 +324,7 @@ def prepare(arguments: argparse.Namespace) -> int:
         "volume10_image": str(image10),
         "volume10_digest": file_digest(image10),
         "toolchain10": str(arguments.toolchain10),
-        "dosbox_x": str(dosbox_x),
+        "dosbox_x": str(dosbox_x) if dosbox_x is not None else None,
         "extender": str(extender),
         "extender_digest": extender_digest,
         "run_image": RUN_IMAGE,
@@ -434,7 +446,7 @@ def parse_arguments() -> argparse.Namespace:
         "--extender",
         type=Path,
         default=EXTENDER_PATH,
-        help="the output path of the DOS/4G 2.01a extender",
+        help="the DOS/4G 2.01a extender: a reuse input and the output path",
     )
     parser.add_argument(
         "--workers",

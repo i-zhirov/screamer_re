@@ -5,7 +5,7 @@
 > Verify command passes.
 
 - **Date**: 2026-11-26
-- **Status**: Approved
+- **Status**: Implemented
 - **Design**: `docs/explanation/dosker-integration.md`
 - **Roadmap**: `docs/explanation/dosker-integration-roadmap.md` — slice: dosker-10a-backend
 - **Depends on**: Slice 1 (reliability)
@@ -83,7 +83,7 @@
 
 ## Tasks
 
-- [ ] **Task 1: Build the period Dosker batch and response file**
+- [x] **Task 1: Build the period Dosker batch and response file**
     - **Implements:** FR-004, FR-017, design §Doskerfiles, design §Harness
       Command Line Additions
     - **Modify `tools/rebuild/tests/test_harness_dos.py`**
@@ -141,7 +141,7 @@
     - **Verify:** `python3 -m unittest discover -s tools/rebuild/tests -p test_harness_dos.py -v`;
       `python3 -m py_compile tools/rebuild/harness_dos.py`
 
-- [ ] **Task 2: Run the period build on the Dosker base**
+- [x] **Task 2: Run the period build on the Dosker base**
     - **Implements:** FR-001, FR-004, FR-017, design §Harness Command Line
       Additions, design §Error Handling And Edge Cases
     - **Modify `tools/rebuild/tests/test_harness_dos.py`**
@@ -236,7 +236,7 @@
       `python3 tools/rebuild/harness_dos.py build --help`;
       `python3 tools/rebuild/run.py run --help`
 
-- [ ] **Task 3: Prove the free identity verdict and behavior**
+- [x] **Task 3: Prove the free identity verdict and behavior**
     - **Implements:** SC-001, SC-002, FR-004, FR-010
     - **Create `work/dosker/free-gate/`** — the saved legacy and Dosker
       baseline artifacts; generated output under `work/`, not committed.
@@ -296,7 +296,7 @@
             diagnostic, not a failure, because the gate is the verdict and the
             markers.
 
-- [ ] **Task 4: Compare the full buildable module set**
+- [x] **Task 4: Compare the full buildable module set**
     - **Implements:** SC-001, SC-002, FR-004
     - **Create `work/dosker/period_migration.py`** — a temporary comparison
       driver under `work/`, not committed. It holds the compiler fixed at
@@ -365,7 +365,7 @@
       list, and the byte-count diagnostics list. This run is long and is a
       one-time gate, not CI.
 
-- [ ] **Task 5: Record the design, tooling, and finding**
+- [x] **Task 5: Record the design, tooling, and finding**
     - **Implements:** FR-001, FR-012, FR-017, design §Harness Command Line
       Additions, design §Doskerfiles
     - **Modify `docs/explanation/dosker-integration.md`**
@@ -484,3 +484,51 @@
       `rg -n "\[--toolchain PATH\]" docs/reference/tooling.md` prints no line;
       `python3 tools/rebuild/harness_dos.py build --help`;
       `python3 tools/rebuild/dosker_setup.py --check --workers 1`
+
+## Deviations
+
+The execution found five defects in this plan. The owner approved each change
+in the execution session. The evidence is in
+`docs/explanation/findings.md`, "The period toolchain builds on the Dosker
+base".
+
+- **Ruling 1: the period FPU level.** The 10.0a `wasm` rejected the FPU opcodes
+  (`fnstcw`, `fldcw`, `frndint`) in 70 modules with `E003: Invalid instruction
+  with current CPU setting`, because the asm sources declare `.386` and the
+  period flags were `-bt=dos -zq`. `-fp3` assembles the same sources on both
+  hosts. `WASM_FLAGS` and `DOSKER_WASM_FLAGS` now hold `-fp3`, and the two
+  pinned compile-line tests expect it. The reason: the period assembler needs
+  the FPU level, and the V2 assembler default masked the omission.
+- **Ruling 2: the stale legacy artifact.** The legacy period build could accept
+  a stale `work/rebuild/<exe>` and report success after a failed build. The
+  harness now removes the stale EXE, map, and `M.MAP` before a legacy build,
+  with `remove_stale_artifacts` and a test. The reason: a failed build must not
+  pass on an old artifact.
+- **Ruling 3: the verdict gate.** The gate is host-vs-host. A record that both
+  10.0a hosts reject with the same verdict is a host match. A record whose
+  stored V2 identity passes must pass on both hosts. The reason: 220 of the 253
+  identity records are `rebuilt` and are not expected to match the original; the
+  literal rule would count them as differences.
+- **Ruling 4: the build and marker gate.** A module that neither host builds,
+  or whose behavior recipe fails identically on both hosts, is a reported
+  baseline fact, not a difference. The gate fails only on a host disagreement.
+  The reason: 12 modules do not build on either 10.0a host, because the 10.0a C
+  compiler and assembler are stricter than V2, and 8 behavior modules fail
+  identically on both hosts.
+- **Ruling 5: the x87 residuals.** The owner accepts the two engine-level x87
+  bit-exactness differences (`frame_timer` and `object_collision`) as
+  documented residuals. The reason: QEMU and DOSBox-X produce different
+  last-bit x87 results for the exact-pattern FPU tests. The extender swap does
+  not change the result, and the period harness cannot select a QEMU FPU model.
+
+The amended result is `build_differences` 0, `verdict_differences` 0,
+`baseline_build_failures` 12, `baseline_behavior_failures` 8, and
+`marker_differences` 2. The two marker differences are `frame_timer` and
+`object_collision`; they are engine-level x87 bit-exactness residuals. The
+extender swap does not change either result. Task 4 is complete with these two
+residuals recorded.
+
+The comparison driver and the host-parity re-summary are
+`work/dosker/period_migration.py` and `work/dosker/host_parity_summary.py`.
+They are generated output under `work/` and are not committed.
+

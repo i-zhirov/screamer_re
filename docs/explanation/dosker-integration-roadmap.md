@@ -103,8 +103,8 @@ baseline, and the acceptance evidence.
 ### Slice 2 — dosker-10a-backend
 
 Adds the period toolchain to the Dosker path. `harness_dos.py` gains
-`--backend dosker|legacy`. The `dosker` value builds on a 10.0a Doskerfile
-image and the `screamer-watcom10-tools` volume. It does not read the host
+`--backend dosker|legacy`. The `dosker` value builds on the `freedos:1.3`
+base plus the `screamer-watcom10-tools` volume. It does not read the host
 `work/watcom10` tree. The `legacy` value keeps the current DOSBox-X build.
 
 The command line, the exit codes, the artifact names, and the result record
@@ -116,7 +116,7 @@ the gate, because the static data order can differ (RD-001).
 The slice is standalone because the 10.0a path is one complete build path with
 one clear pass or fail. It does not change the default backend.
 
-- **Status:** Planned
+- **Status:** Implemented
 - **Depends on:** Slice 1 (reliability)
 - **Requirements:** FR-001, FR-004, FR-017, SC-001, SC-002
 - **Manual prerequisites:** None. The 10.0a volume and the extracted tree are
@@ -133,24 +133,23 @@ one clear pass or fail. It does not change the default backend.
 
 ### Slice 3 — sessions
 
-Resolves the open design tension between FR-008 and NFR-002. The design says
-`run.py` owns build sessions of at most 25 modules and one behavior session per
-module, stopped in a `finally` block. The current parallel run instead uses one
-container per record, a read-only volume pool, and a per-module lock.
-
-The slice chooses one model. Option A makes `run.py` own the sessions and stop
-each one in a `finally` block. Option B amends the design and the requirements
-to the current per-record model. The slice records the decision, the evidence,
-and the rationale.
+Resolved the open design tension between FR-008 and NFR-002. Option B was
+chosen: the design now records the per-record container model. `run.py` starts
+one harness subprocess per build and per behavior check. Each call starts one
+container and removes it in a `finally` block. A parallel run uses one
+read-only V2 toolchain volume per worker and a per-module lock. The 25-module
+session model is rejected, because a 25-module behavior session produced 24
+false failures (RD-003) and the reliability slice validated the per-record
+model (RD-006).
 
 It is standalone because it changes or confirms the session model that CI and
 acceptance must run, and it needs no new backend.
 
-- **Status:** Unplanned
+- **Status:** Implemented
 - **Depends on:** Slice 1 (reliability)
 - **Requirements:** FR-008, NFR-002
 - **Manual prerequisites:** None.
-- **Plan:** —
+- **Plan:** `docs/explanation/dosker-integration-plan-sessions.md`
 - **Done when:** One model is recorded as the decision. If the session model is
   chosen, a build session covers at most 25 modules, a behavior session covers
   one module, every session stops in a `finally` block, and a test proves the
@@ -176,12 +175,12 @@ It is standalone because it exercises the installed client, the image cache,
 and both toolchains in one CI result. It depends on the reliability evidence
 and the 10.0a backend.
 
-- **Status:** Unplanned
+- **Status:** In Progress
 - **Depends on:** Slice 1 (reliability) and Slice 2 (dosker-10a-backend)
 - **Requirements:** FR-020, NFR-001, NFR-005, SC-001..SC-006
 - **Manual prerequisites:** A CI runner with QEMU/KVM. The pinned Dosker 0.1.5
   release. A cache for the image store.
-- **Plan:** —
+- **Plan:** `docs/explanation/dosker-integration-plan-ci-parity.md`
 - **Done when:** The Linux x86_64 job installs the pinned Dosker and QEMU,
   restores the image-store cache, and passes the record checks. The nightly
   macOS arm64 job passes. The Docker baseline and the Dosker time are recorded,

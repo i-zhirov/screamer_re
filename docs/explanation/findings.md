@@ -19523,10 +19523,11 @@ temporary `-od` recipe.
 - The DOS-hosted OpenWatcom V2 2.0 beta 2026-11-01 gives the same `game_main`
   result as the Linux V2: 189 bytes and 55 instructions with 21 of 55 equal.
   The 10.0a stays at 25 of 56.
-- `harness_dos.py` takes `--toolchain` and detects the 10.0a `WATCOM/BINB`
-  layout and the DOS V2 `binw` layout.
-- Evidence: `python3 tools/rebuild/harness_dos.py build --module game_main
-  --toolchain ~/.cache/dosker-openwatcom-dos/openwatcom/toolchain`.
+- `harness_dos.py` takes no `--toolchain` option. The `legacy` path reads
+  `TOOLCHAIN_DIR`, and the `dosker` path reads the `screamer-watcom10-tools`
+  volume.
+- Historical evidence: `python3 tools/rebuild/harness_dos.py build --module
+  game_main --toolchain ~/.cache/dosker-openwatcom-dos/openwatcom/toolchain`.
 
 ## The original is Watcom C/C++32 with DOS/4G
 
@@ -20298,3 +20299,127 @@ temporary `-od` recipe.
   verdict `unmodeled`.  The four Doskerfile sources are
   `tools/rebuild/doskerfiles/base.Doskerfile`, `v2.Doskerfile`,
   `10a.Doskerfile`, and `run.Doskerfile`.
+
+## The period toolchain builds on the Dosker base
+
+- Observation: the `dosker` backend starts the `freedos:1.3` base with the
+  `screamer-watcom10-tools` volume read-only on `D:`, sets
+  `WATCOM=D:\WATCOM` and `PATH=D:\WATCOM\BIN;D:\WATCOM\BINB`, builds in
+  `C:\WORK`, links with `D:\WATCOM\BIN\WLINK.EXE`, and does not read
+  `work/watcom10`. The legacy path reads `TOOLCHAIN_DIR` instead.
+- Observation: the period `free` build gives the same identity verdict as the
+  DOSBox-X path and the four behavior markers through the existing run path.
+  The two `free.exe` builds are byte-identical, with SHA-256
+  `9f988a8be1fffba41aebd35d3818b1526d73e93c4a6eea8507880441ffb5d65c`, so
+  there is no digest difference. The 10.0a stub ran under the DOS/4G 2.01a
+  extender in the hard gate; that result is observed, not inferred from the
+  V2-stub evidence.
+- Observation: the full-set summary holds `baseline_build_failures` 12,
+  `build_differences` 0, `verdict_differences` 0, `marker_differences` 2
+  (`frame_timer` and `object_collision`), `behavior_skipped` 9 modules (both
+  backends), and `byte_count_diagnostics` 0. The 12 failed modules are
+  `compiler_runtime`, `dpmi_fill_regs`, `exit`, `formatter`, `func_1e7b4`,
+  `func_1e914`, `memmove`, `physics_runtime`, `player_car_view_update`,
+  `runtime_free`, `spline_interpolate`, and `startup_runtime`.
+  `baseline_behavior_failures` is 8 modules that fail identically on both
+  hosts.
+- Observation: the cause of the 12 build failures is that the 10.0a C
+  compiler and assembler are stricter than V2. For example, `exit.c` reports
+  `exit_hook_2` undeclared and aborts, `memmove.asm` and `formatter.asm`
+  report `E058` operand-size errors, and `spline_interpolate.asm` reports
+  `E065`. These 12 modules build with V2 but do not build on either 10.0a
+  host.
+- Observation: the 2 marker differences are in `frame_timer` and
+  `object_collision`. The same EXE passes on DOSBox-X and prints `x` for the
+  failed sub-checks under Dosker. In the extender-swap diagnostic, DOSBox-X
+  with the 2.01a extender prints `0..9` and `11 markers found`, and Dosker
+  with the shipped 1.95 extender still prints `x` at the failed sub-checks.
+- Inference: the 2 marker differences are engine-level x87 bit-exactness.
+  The extender swap keeps the result the same on each host, so the extender
+  is not the cause. This is a residual host difference.
+- Observation: the 10.0a `wasm` rejects the FPU opcodes `fnstcw`, `fldcw`,
+  and `frndint` in 70 modules with `E003: Invalid instruction with current
+  CPU setting` when the asm build uses `-bt=dos -zq`. Adding `-fp3`
+  assembles them on both 10.0a hosts.
+- Observation: the legacy period build could accept a stale
+  `work/rebuild/<exe>` and report success after a failed build. The period
+  harness now removes the stale EXE, map, and `M.MAP` before a legacy build.
+- Evidence: `python3 tools/rebuild/dosker_setup.py --check --workers 1`;
+  `python3 tools/rebuild/harness_dos.py build --module free --backend legacy`;
+  `python3 tools/rebuild/harness_dos.py build --module free --backend dosker`;
+  `python3 tools/rebuild/diff_module.py --original
+  ~/Documents/Screamer.app/Contents/Resources/game/STARTH.EXE
+  --original-address 0x300ec --rebuilt work/dosker/free-gate/free.exe
+  --rebuilt-map work/dosker/free-gate/free.map --rebuilt-symbol free_`;
+  `python3 tools/rebuild/diff_module.py --original
+  ~/Documents/Screamer.app/Contents/Resources/game/STARTH.EXE
+  --original-address 0x300ec --rebuilt work/dosker/free-gate/dosker/free.exe
+  --rebuilt-map work/dosker/free-gate/dosker/free.map --rebuilt-symbol free_`;
+  `python3 tools/rebuild/harness.py run --module free --backend dosker`;
+  `python3 tools/rebuild/harness.py run --module free --backend legacy`;
+  `shasum -a 256 work/dosker/free-gate/free.exe
+  work/dosker/free-gate/dosker/free.exe`;
+  `python3 work/dosker/period_migration.py`;
+  `python3 work/dosker/host_parity_summary.py` re-summarizes the finished report
+  under the host-parity gate and rewrites the same JSON;
+  `work/dosker/period_migration.json`.
+  The extender-swap diagnostic copies `work/dosker/DOS4GW.EXE` to
+  `work/rebuild/DOS4GW.EXE`, runs
+  `python3 tools/rebuild/harness.py run --module object_collision
+  --backend legacy --show`, and restores the shipped extender; it then copies
+  `work/rebuild/DOS4GW.EXE` (the shipped 1.95) to
+  `work/dosker/DOS4GW.EXE`, runs
+  `python3 tools/rebuild/harness.py run --module object_collision --backend
+  dosker --show`, and restores the 2.01a.
+- Decision: accept the `dosker` backend for the period build. Keep `legacy`
+  as the default for one milestone. Accept the two engine-level x87
+  bit-exactness residuals (`frame_timer` and `object_collision`) as documented;
+  they do not come from the build, the extender, or the Dosker plumbing.
+
+## The per-record container model
+
+- Observation: in a parallel run, `run.py` runs one record per worker
+  entry.  `run.py` starts one `harness.py` process per build and per
+  behavior check.  The harness starts one container and removes it in a
+  `finally` block.  `run.py` starts no container, the identity check
+  starts none, and no container serves a second record.  A parallel
+  entry takes one V2 toolchain volume from `VOLUME_POOL` and returns it
+  in a `finally` block.  The build mounts that volume read-only.  The
+  entry holds a per-module lock for the whole record.
+- Observation: a 25-module behavior session produced 24 false failures,
+  and one container per module produced 0 differences (RD-003).
+- Inference: the per-check container model is the behavior that the
+  reliability slice validated.  It needs no session object and no
+  batch-build path.
+- Evidence: `python3 tools/rebuild/run.py run --all --backend dosker
+  --jobs 4 --toolchain-volumes
+  "screamer-watcom-v2-tools,screamer-watcom-v2-tools-1,screamer-watcom-v2-tools-2,screamer-watcom-v2-tools-3"`;
+  the source of `_run_entry`, `_module_lock`, `build_dosker`, and
+  `run_dosker`.
+- Decision: keep the per-check container model.  Record it in RD-006.
+
+## A record run leaves no running container
+
+- Observation: `run.py` starts one harness subprocess per build and
+  per behavior check.  `harness.py` starts one container for a build
+  and one for a behavior check.  `run.py` starts no container, the
+  identity check starts none, and no container serves a second record.
+  `build_dosker` and `run_dosker` call `DoskerClient.remove` in a
+  `finally` block.  `remove` calls `stop` and then `rm`.  `rm` deletes
+  the container.
+- Observation: the cleanup holds on success, on a failed `exec`, and on
+  a failed `start`.  The tests `test_build_removes_the_container`,
+  `test_build_removes_the_container_after_a_failed_exec`,
+  `test_build_removes_the_container_after_a_failed_start`,
+  `test_run_removes_the_container`,
+  `test_run_removes_the_container_after_a_failed_exec`, and
+  `test_run_removes_the_container_after_a_failed_start` assert
+  `stop <name>` and `rm <name>` for the started container name.
+- Inference: a record run starts one harness process per build and per
+  behavior check.  Every container that a harness process starts is
+  removed before the process exits.  The record run therefore leaves no
+  running container.
+- Evidence: `python3 -m unittest discover -s tools/rebuild/tests -p
+  test_harness.py -k removes_the_container`.
+- Decision: use the unit-level proof.  Do not add a live-only check and
+  do not add a `DoskerClient.containers` method.

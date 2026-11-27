@@ -865,8 +865,9 @@ def parse_arguments() -> argparse.Namespace:
         "--jobs",
         type=int,
         default=1,
-        help="run this many records in parallel (default: 1); each record "
-        "uses its own container and its own toolchain volume",
+        help="run this many records in parallel (default: 1); each build "
+        "and behavior check uses its own container, and each worker uses "
+        "its own toolchain volume",
     )
     run_parser.add_argument(
         "--toolchain-volumes",

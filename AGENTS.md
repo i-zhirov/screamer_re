@@ -107,7 +107,7 @@ screamer_re/
 │   │   ├── dosker.py          # the Dosker CLI client
 │   │   ├── dosker_setup.py    # the V2 and 10.0a volumes, the screamer-run:1 image, and the extender
 │   │   ├── doskerfiles/       # the four Doskerfile sources: base, v2, 10a, and run
-│   │   ├── harness_dos.py     # the period Watcom 10.0a build under DOSBox-X
+│   │   ├── harness_dos.py     # the period Watcom 10.0a build under DOSBox-X or Dosker
 │   │   ├── watcom10_setup.py  # fetch and extract the period Watcom 10.0a toolchain
 │   │   ├── run.py             # run the declared checks and print progress
 │   │   ├── oracle.py          # compare function bodies with relocations normalized
@@ -158,12 +158,13 @@ python3 tools/rebuild/callgraph.py check
 python3 tools/rebuild/view.py html
 ```
 
-The period build uses the Watcom 10.0a toolchain under DOSBox-X (needs
-DOSBox-X, not Docker):
+The period build uses the Watcom 10.0a toolchain. The `legacy` value needs
+DOSBox-X; the `dosker` value needs Dosker, not Docker:
 
 ```sh
 python3 tools/rebuild/watcom10_setup.py
-python3 tools/rebuild/harness_dos.py build --module free
+python3 tools/rebuild/harness_dos.py build --module free --backend legacy
+python3 tools/rebuild/harness_dos.py build --module free --backend dosker
 ```
 
 - **Test**: run the syntax gate and the tool checks:
@@ -360,6 +361,10 @@ through the store.
   `python3 -m unittest discover -s tools/rebuild/tests`.  Every test uses a
   temporary directory, so the suite needs no Docker, no DOSBox-X, and no game
   directory.
+- The period harness `harness_dos.py` has a `legacy` default and a `dosker`
+  value.  The `dosker` value uses the `screamer-watcom10-tools` volume.  The
+  gate compares the identity verdict and the behavior markers, not the
+  test-EXE bytes.
 - The full check reports 304 checks in the `cross-check` shell.  `--skip-cross`
   gives 300 checks, `--skip-runtime` gives 289 checks, and both flags give 285
   checks when no rebuilt image is at the default path.  `--skip-runtime` still

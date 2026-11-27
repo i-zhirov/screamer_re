@@ -308,10 +308,12 @@ no installer run is needed.
 
 `tools/rebuild/dosker.py` is the only caller of the `dosker` CLI.
 `harness.py build --backend dosker` uses the `freedos:1.3` base and the
-`screamer-watcom-v2-tools` volume.  `tools/rebuild/dosker_setup.py` creates the
-two volumes and copies the DOS-hosted V2 tree and the Watcom 10.0a tree with
-`mcopy` from mtools.  The V2 tree is 121 MiB and the 10.0a tree is 177 MiB, so
-they cannot live in the 32 MiB base image.  The 10.0a compiler is
+`screamer-watcom-v2-tools` volume.  `harness_dos.py build --backend dosker`
+uses the same `freedos:1.3` base and the `screamer-watcom10-tools` volume.
+`tools/rebuild/dosker_setup.py` creates the two volumes and copies the
+DOS-hosted V2 tree and the Watcom 10.0a tree with `mcopy` from mtools.  The V2
+tree is 121 MiB and the 10.0a tree is 177 MiB, so they cannot live in the
+32 MiB base image.  The 10.0a compiler is
 `BINB/WCC386.EXE`.  The 8.3 check is case-insensitive, because the V2 tree uses
 lowercase names.
 
@@ -359,6 +361,7 @@ the image disk needs a following `RUN`.
 python3 tools/rebuild/dosker_setup.py --toolchain PATH --toolchain10 PATH
 python3 tools/rebuild/dosker_setup.py --check
 python3 tools/rebuild/harness.py build --module free --backend dosker
+python3 tools/rebuild/harness_dos.py build --module free --backend dosker
 python3 tools/rebuild/run.py run --function 0x300ec --backend dosker --no-write
 python3 tools/rebuild/harness.py run --module free --backend dosker
 ```
@@ -726,12 +729,16 @@ The first full pass after a fingerprint change re-verifies every record once.
 The `--skip-unchanged` pass then skips every unchanged record.  `store.py
 check` validates the refreshed store.
 
-`run.py --jobs N` runs N records in parallel.  Each worker uses its own
-container and its own V2 toolchain volume, because Dosker attaches a named
-volume to one container.  `--toolchain-volumes` names one volume per worker,
-and `dosker_setup.py --workers N` creates the pool.  The parent owns the result
-writes and the log, a worker holds a per-module lock, and `--show` needs
-`--jobs 1`.
+`run.py --jobs N` runs N records in parallel.  `run.py` starts one
+harness subprocess per build and per behavior check.  Each call starts
+its own container and removes it in a `finally` block, and no container
+serves a second record.  The identity check starts no container.  Each
+worker uses its own V2 toolchain volume, because Dosker attaches a named
+volume to one container.  The build mounts the volume read-only.
+`--toolchain-volumes` names one volume per worker, and
+`dosker_setup.py --workers N` creates the pool.  The parent owns the
+result writes and the log, a worker holds a per-module lock, and
+`--show` needs `--jobs 1`.
 
 `view.py html` writes five views. The board groups the records by the
 program-map section. The table lists one row per record. The map places each
@@ -904,11 +911,22 @@ Setup (writes only under `work/`):
 python3 tools/rebuild/watcom10_setup.py
 ```
 
-Build one module with the period toolchain (needs DOSBox-X):
+Build one module with the period toolchain:
 
 ```sh
-python3 tools/rebuild/harness_dos.py build --module free [--toolchain PATH]
+python3 tools/rebuild/harness_dos.py build --module free --backend legacy
+python3 tools/rebuild/harness_dos.py build --module free --backend dosker
 ```
+
+The `legacy` value builds under DOSBox-X and reads `TOOLCHAIN_DIR`. The
+`dosker` value uses the `freedos:1.3` base and the `screamer-watcom10-tools`
+volume read-only on `D:`, sets `WATCOM=D:\WATCOM` and `PATH` to
+`D:\WATCOM\BIN;D:\WATCOM\BINB`, stages the sources in `C:\WORK`, links with
+`D:\WATCOM\BIN\WLINK.EXE`, and copies the EXE and map out with uppercase 8.3
+names. The tool takes no `--toolchain` option. The `dosker` path does not read
+`work/watcom10`. The exit codes are 0 on success, 2 for a build failure or a
+bad argument or a missing record, and 3 for an absent environment; the tool
+does not use 1.
 
 The period link uses the standard run-time library (the default libs), because
 that is the flow that produces a runnable DOS/4G executable.  The module symbol

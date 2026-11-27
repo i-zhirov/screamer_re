@@ -18,6 +18,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import dosker  # noqa: E402
 import harness  # noqa: E402
 
 
@@ -335,10 +336,30 @@ if args[:2] == ["volume", "ls"]:
     print("NAME SIZE")
     print("screamer-watcom-v2-tools 256M")
     sys.exit(0)
-if args and args[0] == "exec" and args[-1].lower() == "free.exe":
-    print("NULL\\nDONE\\nFREE\\nAFTR")
-if args and args[0] == "exec" and args[-1].upper().endswith("BUILD.BAT"):
-    print("BUILD OK")
+if args and args[0] == "run":
+    failures = int(os.environ.get("FAKE_RUN_FAILS", "0"))
+    attempts = 0
+    state = os.environ.get("FAKE_RUN_STATE")
+    if state:
+        try:
+            with open(state, encoding="utf-8") as stream:
+                attempts = int(stream.read().strip() or "0")
+        except (OSError, ValueError):
+            attempts = 0
+        attempts += 1
+        with open(state, "w", encoding="utf-8") as stream:
+            stream.write(str(attempts))
+    if failures and attempts and attempts <= failures:
+        sys.stderr.write(os.environ.get("FAKE_RUN_MESSAGE", "run failed"))
+        sys.stderr.write("\\n")
+        sys.exit(1)
+    sys.exit(0)
+if args and args[0] == "exec":
+    if args[-1].lower() == "free.exe":
+        print("NULL\\nDONE\\nFREE\\nAFTR")
+    if args[-1].upper().endswith("BUILD.BAT"):
+        print("BUILD OK")
+    sys.exit(int(os.environ.get("FAKE_EXEC_CODE", "0")))
 sys.exit(0)
 """
 
@@ -383,6 +404,10 @@ class DoskerRunTestCase(unittest.TestCase):
         harness.EXTENDER_201 = self.previous_extender
         harness.WORK_DIR = self.previous_work
         os.environ.pop("FAKE_DOSKER_LOG", None)
+        os.environ.pop("FAKE_EXEC_CODE", None)
+        os.environ.pop("FAKE_RUN_FAILS", None)
+        os.environ.pop("FAKE_RUN_STATE", None)
+        os.environ.pop("FAKE_RUN_MESSAGE", None)
         self.directory.cleanup()
 
     def calls(self) -> list[dict]:
@@ -391,6 +416,15 @@ class DoskerRunTestCase(unittest.TestCase):
             for line in self.log.read_text().splitlines()
             if line.strip()
         ]
+
+    def assert_container_removed(self, name: str) -> None:
+        calls = [
+            json.loads(line)["args"]
+            for line in self.log.read_text().splitlines()
+            if line.strip()
+        ]
+        self.assertIn(["stop", name], calls)
+        self.assertIn(["rm", name], calls)
 
     def test_run_writes_the_guest_output(self) -> None:
         module = self.module()
@@ -457,6 +491,45 @@ class DoskerRunTestCase(unittest.TestCase):
         self.assertIn("--engine qemu", commands[0])
         self.assertTrue(commands[0].endswith("screamer-run:1"))
 
+    def test_run_removes_the_container(self) -> None:
+        module = self.module()
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = harness.run_dosker(
+                "free", module, module["run"], False, self.arguments
+            )
+        self.assertEqual(code, 0)
+        self.assert_container_removed(
+            harness.container_name("screamer-run", "free", 20)
+        )
+
+    def test_run_removes_the_container_after_a_failed_exec(self) -> None:
+        os.environ["FAKE_EXEC_CODE"] = "124"
+        module = self.module()
+        with contextlib.redirect_stdout(io.StringIO()):
+            with contextlib.redirect_stderr(io.StringIO()):
+                code = harness.run_dosker(
+                    "free", module, module["run"], False, self.arguments
+                )
+        self.assertEqual(code, 1)
+        self.assert_container_removed(
+            harness.container_name("screamer-run", "free", 20)
+        )
+
+    def test_run_removes_the_container_after_a_failed_start(self) -> None:
+        os.environ["FAKE_RUN_FAILS"] = "1"
+        os.environ["FAKE_RUN_STATE"] = str(self.root / "run_state")
+        os.environ["FAKE_RUN_MESSAGE"] = "permission denied"
+        module = self.module()
+        with contextlib.redirect_stdout(io.StringIO()):
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(dosker.DoskerError):
+                    harness.run_dosker(
+                        "free", module, module["run"], False, self.arguments
+                    )
+        self.assert_container_removed(
+            harness.container_name("screamer-run", "free", 20)
+        )
+
 
 class DoskerBuildTestCase(unittest.TestCase):
     """The Dosker build with a fake client and a temporary staging tree."""
@@ -501,7 +574,50 @@ class DoskerBuildTestCase(unittest.TestCase):
         harness.WORK_DIR = self.saved_work
         harness.DOSKER_STAGE = self.saved_stage
         os.environ.pop("FAKE_DOSKER_LOG", None)
+        os.environ.pop("FAKE_EXEC_CODE", None)
+        os.environ.pop("FAKE_RUN_FAILS", None)
+        os.environ.pop("FAKE_RUN_STATE", None)
+        os.environ.pop("FAKE_RUN_MESSAGE", None)
         self.directory.cleanup()
+
+    def assert_container_removed(self, name: str) -> None:
+        calls = [
+            json.loads(line)["args"]
+            for line in self.log.read_text().splitlines()
+            if line.strip()
+        ]
+        self.assertIn(["stop", name], calls)
+        self.assertIn(["rm", name], calls)
+
+    def test_build_removes_the_container(self) -> None:
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = harness.build_dosker(self.module(), self.arguments)
+        self.assertEqual(code, 0)
+        self.assert_container_removed(
+            harness.container_name("screamer-build", "free", 24)
+        )
+
+    def test_build_removes_the_container_after_a_failed_exec(self) -> None:
+        os.environ["FAKE_EXEC_CODE"] = "7"
+        with contextlib.redirect_stdout(io.StringIO()):
+            with contextlib.redirect_stderr(io.StringIO()):
+                code = harness.build_dosker(self.module(), self.arguments)
+        self.assertEqual(code, 1)
+        self.assert_container_removed(
+            harness.container_name("screamer-build", "free", 24)
+        )
+
+    def test_build_removes_the_container_after_a_failed_start(self) -> None:
+        os.environ["FAKE_RUN_FAILS"] = "1"
+        os.environ["FAKE_RUN_STATE"] = str(self.root / "run_state")
+        os.environ["FAKE_RUN_MESSAGE"] = "permission denied"
+        with contextlib.redirect_stdout(io.StringIO()):
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(dosker.DoskerError):
+                    harness.build_dosker(self.module(), self.arguments)
+        self.assert_container_removed(
+            harness.container_name("screamer-build", "free", 24)
+        )
 
     def test_build_dosker_prints_evidence(self) -> None:
         output = io.StringIO()

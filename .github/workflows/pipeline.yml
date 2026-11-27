@@ -3,6 +3,8 @@ name: pipeline
 on:
   push:
   pull_request:
+  schedule:
+    - cron: "0 3 * * *"
 
 permissions:
   contents: read
@@ -35,13 +37,18 @@ jobs:
             tools/rebuild/view.py \
             tools/rebuild/docs.py \
             tools/rebuild/callgraph.py \
+            tools/rebuild/measure_run_parity.py \
+            tools/rebuild/ci_image_gate.py \
             tools/cross_check.py \
             tools/pipeline_check.py
       - name: run the unit suite
         run: python3 -m unittest discover -s tools/rebuild/tests
+      - name: check the record-run script
+        run: sh -n tools/rebuild/check_record_run.sh
 
   status:
     name: status page
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -89,7 +96,7 @@ jobs:
     # self-hosted runner that holds both.  The cross-check shell also needs Nix
     # and the installed LX loader.  Set the repository variable
     # SCREAMER_SELF_HOSTED to true to enable the job.
-    if: vars.SCREAMER_SELF_HOSTED == 'true'
+    if: (github.event_name == 'push' || github.event_name == 'pull_request') && vars.SCREAMER_SELF_HOSTED == 'true'
     runs-on: [self-hosted, macOS, screamer-artifacts]
     steps:
       - uses: actions/checkout@v7
@@ -99,3 +106,238 @@ jobs:
         run: |
           GAME_DIR="${SCREAMER_GAME_DIR:-$HOME/Documents/Screamer.app/Contents/Resources/game}"
           nix develop .#cross-check --command python3 tools/pipeline_check.py --game-dir "$GAME_DIR"
+
+  dosker-linux:
+    name: dosker Linux
+    needs: [syntax]
+    if: (github.event_name == 'push' || github.event_name == 'pull_request') && vars.SCREAMER_SELF_HOSTED == 'true'
+    runs-on: [self-hosted, linux, screamer-artifacts]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: install dosker
+        env:
+          DOSKER_RELEASE_URL: ${{ vars.DOSKER_RELEASE_URL }}
+          DOSKER_RELEASE_SHA256: ${{ vars.DOSKER_RELEASE_SHA256 }}
+        run: |
+          : "${DOSKER_RELEASE_URL:?set DOSKER_RELEASE_URL}"
+          : "${DOSKER_RELEASE_SHA256:?set DOSKER_RELEASE_SHA256}"
+          curl -fsSL "$DOSKER_RELEASE_URL" -o "$RUNNER_TEMP/dosker.tar.gz"
+          echo "$DOSKER_RELEASE_SHA256  $RUNNER_TEMP/dosker.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/dosker"
+          tar -xzf "$RUNNER_TEMP/dosker.tar.gz" -C "$RUNNER_TEMP/dosker"
+          test -x "$RUNNER_TEMP/dosker/dosker"
+          echo "$RUNNER_TEMP/dosker" >> "$GITHUB_PATH"
+      - name: install qemu
+        env:
+          SCREAMER_QEMU_VERSION: ${{ vars.SCREAMER_QEMU_VERSION }}
+        run: |
+          : "${SCREAMER_QEMU_VERSION:?set SCREAMER_QEMU_VERSION}"
+          sudo apt-get update
+          sudo apt-get install -y "qemu-system-x86=$SCREAMER_QEMU_VERSION"
+          qemu-system-i386 --version
+      - name: verify dosbox-x
+        run: dosbox-x --version
+      - name: link the default game directory
+        env:
+          SCREAMER_GAME_DIR: ${{ vars.SCREAMER_GAME_DIR }}
+        run: |
+          GAME_DIR="${SCREAMER_GAME_DIR:?set SCREAMER_GAME_DIR}"
+          DEFAULT_DIR="$HOME/Documents/Screamer.app/Contents/Resources/game"
+          if [ "$GAME_DIR" != "$DEFAULT_DIR" ]; then
+            if [ -d "$DEFAULT_DIR" ] && [ ! -L "$DEFAULT_DIR" ]; then
+              echo "the default game directory is a real directory: $DEFAULT_DIR" >&2
+              exit 2
+            fi
+            mkdir -p "$(dirname "$DEFAULT_DIR")"
+            ln -sfn "$GAME_DIR" "$DEFAULT_DIR"
+          fi
+      - name: restore the image store
+        id: image-store
+        uses: actions/cache@v4
+        with:
+          path: |
+            work/dosker/root
+            work/dosker/setup.json
+            work/dosker/DOS4GW.EXE
+          key: dosker-${{ runner.os }}-0.1.5-${{ hashFiles('tools/rebuild/doskerfiles/base.Doskerfile', 'tools/rebuild/doskerfiles/v2.Doskerfile', 'tools/rebuild/doskerfiles/10a.Doskerfile', 'tools/rebuild/doskerfiles/run.Doskerfile') }}
+          restore-keys: |
+            dosker-${{ runner.os }}-0.1.5-
+      - name: seed the extender
+        if: steps.image-store.outputs.cache-hit != 'true'
+        env:
+          SCREAMER_EXTENDER_URL: ${{ vars.SCREAMER_EXTENDER_URL }}
+          SCREAMER_EXTENDER_SHA256: ${{ vars.SCREAMER_EXTENDER_SHA256 }}
+        run: |
+          : "${SCREAMER_EXTENDER_URL:?set SCREAMER_EXTENDER_URL}"
+          : "${SCREAMER_EXTENDER_SHA256:?set SCREAMER_EXTENDER_SHA256}"
+          mkdir -p work/dosker
+          curl -fsSL "$SCREAMER_EXTENDER_URL" -o work/dosker/DOS4GW.EXE
+          echo "$SCREAMER_EXTENDER_SHA256  work/dosker/DOS4GW.EXE" | sha256sum -c -
+      - name: prepare the image store
+        if: steps.image-store.outputs.cache-hit != 'true'
+        env:
+          SCREAMER_TOOLCHAIN_V2: ${{ vars.SCREAMER_TOOLCHAIN_V2 }}
+          SCREAMER_TOOLCHAIN10: ${{ vars.SCREAMER_TOOLCHAIN10 }}
+          SCREAMER_DOSKER_AGENT: ${{ vars.SCREAMER_DOSKER_AGENT }}
+          SCREAMER_FREEDOS_ZIP: ${{ vars.SCREAMER_FREEDOS_ZIP }}
+        run: |
+          : "${SCREAMER_TOOLCHAIN_V2:?set SCREAMER_TOOLCHAIN_V2}"
+          : "${SCREAMER_TOOLCHAIN10:?set SCREAMER_TOOLCHAIN10}"
+          : "${SCREAMER_DOSKER_AGENT:?set SCREAMER_DOSKER_AGENT}"
+          : "${SCREAMER_FREEDOS_ZIP:?set SCREAMER_FREEDOS_ZIP}"
+          python3 tools/rebuild/dosker_setup.py --toolchain "$SCREAMER_TOOLCHAIN_V2" --toolchain10 "$SCREAMER_TOOLCHAIN10" --agent "$SCREAMER_DOSKER_AGENT" --freedos "$SCREAMER_FREEDOS_ZIP" --workers 1
+      - name: check the image store
+        run: python3 tools/rebuild/dosker_setup.py --check
+      - name: warm the docker image
+        run: |
+          python3 tools/rebuild/harness.py build --module free --backend legacy
+          rm -rf work/rebuild
+      - name: measure the docker and dosker runs
+        env:
+          SCREAMER_GAME_DIR: ${{ vars.SCREAMER_GAME_DIR }}
+        run: |
+          GAME_DIR="${SCREAMER_GAME_DIR:?set SCREAMER_GAME_DIR}"
+          QEMU_VERSION=$(qemu-system-i386 --version | head -n 1)
+          rm -rf work/rebuild
+          start=$(date +%s)
+          code=0
+          python3 tools/rebuild/run.py run --all --skip-unchanged --backend legacy --original "$GAME_DIR/STARTH.EXE" > "$RUNNER_TEMP/docker.txt" 2>&1 || code=$?
+          DOCKER_SECONDS=$(( $(date +%s) - start ))
+          sh tools/rebuild/check_record_run.sh "$RUNNER_TEMP/docker.txt" "$code"
+          rm -rf work/rebuild
+          start=$(date +%s)
+          code=0
+          python3 tools/rebuild/run.py run --all --skip-unchanged --backend dosker --original "$GAME_DIR/STARTH.EXE" > "$RUNNER_TEMP/dosker.txt" 2>&1 || code=$?
+          DOSKER_SECONDS=$(( $(date +%s) - start ))
+          sh tools/rebuild/check_record_run.sh "$RUNNER_TEMP/dosker.txt" "$code"
+          python3 tools/rebuild/measure_run_parity.py --docker-seconds "$DOCKER_SECONDS" --dosker-seconds "$DOSKER_SECONDS" --host linux-x86_64 --command "run.py run --all --skip-unchanged" --qemu "$QEMU_VERSION" --out work/ci/parity.json
+      - name: check the free build and run
+        env:
+          SCREAMER_GAME_DIR: ${{ vars.SCREAMER_GAME_DIR }}
+        run: |
+          set -o pipefail
+          GAME_DIR="${SCREAMER_GAME_DIR:?set SCREAMER_GAME_DIR}"
+          python3 tools/rebuild/harness.py build --module free --backend dosker
+          python3 tools/rebuild/diff_module.py --original "$GAME_DIR/STARTH.EXE" --original-address 0x300ec --rebuilt work/rebuild/free.exe --rebuilt-map work/rebuild/free.map --rebuilt-symbol free_ > "$RUNNER_TEMP/dosker-free-diff.txt"
+          grep 'verdict:' "$RUNNER_TEMP/dosker-free-diff.txt" > "$RUNNER_TEMP/dosker-free-verdict.txt"
+          python3 tools/rebuild/harness.py run --module free --backend dosker | grep -o '^ran free: [0-9]* markers found' > "$RUNNER_TEMP/dosker-free-run.txt"
+          python3 tools/rebuild/harness.py build --module free --backend legacy
+          python3 tools/rebuild/diff_module.py --original "$GAME_DIR/STARTH.EXE" --original-address 0x300ec --rebuilt work/rebuild/free.exe --rebuilt-map work/rebuild/free.map --rebuilt-symbol free_ > "$RUNNER_TEMP/legacy-free-diff.txt"
+          grep 'verdict:' "$RUNNER_TEMP/legacy-free-diff.txt" > "$RUNNER_TEMP/legacy-free-verdict.txt"
+          python3 tools/rebuild/harness.py run --module free --backend legacy | grep -o '^ran free: [0-9]* markers found' > "$RUNNER_TEMP/legacy-free-run.txt"
+          diff "$RUNNER_TEMP/dosker-free-verdict.txt" "$RUNNER_TEMP/legacy-free-verdict.txt"
+          diff "$RUNNER_TEMP/dosker-free-run.txt" "$RUNNER_TEMP/legacy-free-run.txt"
+      - name: check the whole-image regression
+        env:
+          SCREAMER_GAME_DIR: ${{ vars.SCREAMER_GAME_DIR }}
+        run: |
+          GAME_DIR="${SCREAMER_GAME_DIR:?set SCREAMER_GAME_DIR}"
+          python3 tools/rebuild/image_plan.py seed --check --original "$GAME_DIR/STARTH.EXE"
+          python3 tools/rebuild/image_plan.py build --check
+          python3 tools/rebuild/image_plan.py build
+          compare_code=0
+          python3 tools/rebuild/image_compare.py --original "$GAME_DIR/STARTH.EXE" --rebuilt work/rebuild/STARTH.EXE || compare_code=$?
+          python3 tools/rebuild/image_plan.py coverage --original "$GAME_DIR/STARTH.EXE" --rebuilt work/rebuild/STARTH.EXE || true
+          python3 tools/rebuild/ci_image_gate.py --compare-code "$compare_code" --coverage work/rebuild/image_coverage.json
+      - name: upload the parity record
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dosker-parity
+          path: |
+            work/ci/parity.json
+            work/rebuild/image_coverage.json
+          if-no-files-found: warn
+
+  dosker-macos-nightly:
+    name: dosker macOS nightly
+    needs: [syntax]
+    if: github.event_name == 'schedule' && vars.SCREAMER_SELF_HOSTED == 'true'
+    runs-on: [self-hosted, macOS, screamer-artifacts]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: verify the runner tools
+        run: |
+          dosker --version
+          qemu-system-i386 --version
+          dosbox-x --version
+          echo "DOSKER_VERSION=$(dosker --version | head -n 1)" >> "$GITHUB_ENV"
+          echo "QEMU_VERSION=$(qemu-system-i386 --version | head -n 1)" >> "$GITHUB_ENV"
+      - name: link the default game directory
+        env:
+          SCREAMER_GAME_DIR: ${{ vars.SCREAMER_GAME_DIR }}
+        run: |
+          DEFAULT_DIR="$HOME/Documents/Screamer.app/Contents/Resources/game"
+          GAME_DIR="${SCREAMER_GAME_DIR:-$DEFAULT_DIR}"
+          if [ "$GAME_DIR" != "$DEFAULT_DIR" ]; then
+            if [ -d "$DEFAULT_DIR" ] && [ ! -L "$DEFAULT_DIR" ]; then
+              echo "the default game directory is a real directory: $DEFAULT_DIR" >&2
+              exit 2
+            fi
+            mkdir -p "$(dirname "$DEFAULT_DIR")"
+            ln -sfn "$GAME_DIR" "$DEFAULT_DIR"
+          fi
+      - name: restore the image store
+        id: image-store
+        uses: actions/cache@v4
+        with:
+          path: |
+            work/dosker/root
+            work/dosker/setup.json
+            work/dosker/DOS4GW.EXE
+          key: dosker-${{ runner.os }}-0.1.5-${{ hashFiles('tools/rebuild/doskerfiles/base.Doskerfile', 'tools/rebuild/doskerfiles/v2.Doskerfile', 'tools/rebuild/doskerfiles/10a.Doskerfile', 'tools/rebuild/doskerfiles/run.Doskerfile') }}
+          restore-keys: |
+            dosker-${{ runner.os }}-0.1.5-
+      - name: prepare the image store
+        if: steps.image-store.outputs.cache-hit != 'true'
+        env:
+          SCREAMER_TOOLCHAIN_V2: ${{ vars.SCREAMER_TOOLCHAIN_V2 }}
+          SCREAMER_TOOLCHAIN10: ${{ vars.SCREAMER_TOOLCHAIN10 }}
+          SCREAMER_DOSKER_AGENT: ${{ vars.SCREAMER_DOSKER_AGENT }}
+          SCREAMER_FREEDOS_ZIP: ${{ vars.SCREAMER_FREEDOS_ZIP }}
+        run: |
+          : "${SCREAMER_TOOLCHAIN_V2:?set SCREAMER_TOOLCHAIN_V2}"
+          : "${SCREAMER_TOOLCHAIN10:?set SCREAMER_TOOLCHAIN10}"
+          : "${SCREAMER_DOSKER_AGENT:?set SCREAMER_DOSKER_AGENT}"
+          : "${SCREAMER_FREEDOS_ZIP:?set SCREAMER_FREEDOS_ZIP}"
+          python3 tools/rebuild/dosker_setup.py --toolchain "$SCREAMER_TOOLCHAIN_V2" --toolchain10 "$SCREAMER_TOOLCHAIN10" --agent "$SCREAMER_DOSKER_AGENT" --freedos "$SCREAMER_FREEDOS_ZIP" --workers 1
+      - name: check the image store
+        run: python3 tools/rebuild/dosker_setup.py --check
+      - name: run the record checks
+        env:
+          SCREAMER_GAME_DIR: ${{ vars.SCREAMER_GAME_DIR }}
+        run: |
+          GAME_DIR="${SCREAMER_GAME_DIR:-$HOME/Documents/Screamer.app/Contents/Resources/game}"
+          code=0
+          python3 tools/rebuild/run.py run --all --skip-unchanged --backend dosker --original "$GAME_DIR/STARTH.EXE" > "$RUNNER_TEMP/dosker.txt" 2>&1 || code=$?
+          if sh tools/rebuild/check_record_run.sh "$RUNNER_TEMP/dosker.txt" "$code"; then
+            echo "VERDICT=pass" >> "$GITHUB_ENV"
+          else
+            echo "VERDICT=fail" >> "$GITHUB_ENV"
+            exit 1
+          fi
+      - name: write the macOS record
+        if: always()
+        run: |
+          mkdir -p work/ci
+          python3 -c 'import json, os; json.dump({"host": "macos-arm64", "dosker": os.environ.get("DOSKER_VERSION", "unknown"), "qemu": os.environ.get("QEMU_VERSION", "unknown"), "verdict": os.environ.get("VERDICT", "fail")}, open("work/ci/macos.json", "w"))'
+      - name: upload the macOS record
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dosker-macos
+          path: work/ci/macos.json
+          if-no-files-found: warn
+      - name: build and run the free module
+        env:
+          SCREAMER_GAME_DIR: ${{ vars.SCREAMER_GAME_DIR }}
+        run: |
+          GAME_DIR="${SCREAMER_GAME_DIR:-$HOME/Documents/Screamer.app/Contents/Resources/game}"
+          python3 tools/rebuild/harness.py build --module free --backend dosker
+          python3 tools/rebuild/harness.py run --module free --backend dosker

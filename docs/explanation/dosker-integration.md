@@ -110,9 +110,10 @@ The maintainer runs the declared checks for every record.
 **Acceptance Scenarios**:
 
 1. **Given** the images are ready, **When** the maintainer runs
-   `run.py run --all --skip-unchanged --backend dosker`, **Then** the
-   verdicts match the stored results, the builds use bounded batches, and the
-   behavior runs use one session per module.
+   `run.py run --all --skip-unchanged --backend dosker`, **Then**
+   the verdicts match the stored results, each build and behavior
+   check starts its own container, no container serves a second
+   record, and the run leaves no running container.
 2. **Given** the run finishes, **Then** the check count stays at 303 for the
    full check.
 
@@ -145,8 +146,11 @@ A contributor prepares the environments.
 ### Functional Requirements
 
 - **FR-001**: `harness.py` and `harness_dos.py` MUST keep their command line,
-  their exit codes (0, 1, 2, 3), their artifact names, and their result
-  records.
+  their artifact names, and their result records. `harness.py` keeps its exit
+  codes (0, 1, 2, 3). `harness_dos.py` keeps 0 on success, 2 for a build
+  failure or a bad argument or a missing record, and 3 for an absent
+  environment; it does not use 1, so its build-failure code 2 deviates from
+  the `harness.py` and `run.py` code 1.
 - **FR-002**: One stdlib client MUST hold every call to the `dosker` binary.
   No other tool MUST call the binary.
 - **FR-003**: The client MUST check the Dosker version against a pinned
@@ -165,10 +169,20 @@ A contributor prepares the environments.
   back. The batch sets `WATCOM=D:\WATCOM` on the toolchain volume.
 - **FR-007**: The build adapter MUST copy the sources into the container. It
   MUST NOT write into a live bind of the host tree.
-- **FR-008**: `run.py` MUST own the sessions and stop each one in a `finally`
-  block. A build session MUST cover at most 25 modules. A behavior session
-  MUST cover one module. A harness call without a session name MUST start and
-  stop its own container.
+- **FR-008**: `run.py` MUST start one harness subprocess per build
+  and per behavior check. Each call starts one container and removes
+  it in a `finally` block. `run.py` starts no container. The identity
+  check starts none. No container serves a second record. A 25-module
+  behavior session produced 24 false failures (RD-003), so a long
+  behavior session is not permitted. A parallel record run MUST use
+  one read-only V2 toolchain volume per worker. `dosker_setup.py
+  --workers N` creates the pool, and `run.py --jobs N
+  --toolchain-volumes ...` assigns one volume per worker. A worker
+  MUST hold a per-module lock, because two records of one module
+  share the module EXE, the map, and the behavior output. The
+  reliability slice validated this model in a parallel run
+  after the holder retry (RD-006). The image build MAY reuse one
+  container for the full module set. The record run MUST NOT.
 - **FR-009**: The client MUST reject a staged name that is not 8.3 and a
   command longer than 127 characters before it starts a container.
 - **FR-010**: The legacy run MUST copy the shipped `DOS4GW.EXE` beside the
@@ -178,9 +192,11 @@ A contributor prepares the environments.
   `work/rebuild/<output>` and apply the current marker rule.
 - **FR-012**: Every build and run result MUST record `backend`, `image`,
   `image_digest`, `engine`, `agent_version`, `exit_code`, `duration_s`,
-  `output_sha256`, and, for a run, `extender_digest`. Dosker 0.1.5 exposes no
-  engine version field in the result and no separate guest agent version. The
-  result records the engine name.
+  `output_sha256`, and, for a run, `extender_digest`. The stored-result fields
+  cover the results that `harness.py` and `run.py` write. `harness_dos.py`
+  writes no stored result and prints no `evidence:` line in this slice. Dosker
+  0.1.5 exposes no engine version field in the result and no separate guest
+  agent version. The result records the engine name.
 - **FR-013**: The whole-image tool MUST read a link plan from
   `tools/rebuild/link.json`.
 - **FR-014**: The whole-image tool MUST report the linked code bytes, the code
@@ -192,8 +208,9 @@ A contributor prepares the environments.
   `work/rebuild/STARTH.EXE` exists. The check count MUST NOT change.
 - **FR-017**: The two harnesses and `run.py` MUST accept
   `--backend dosker|legacy`. `run.py` MUST pass the backend and the client
-  options to each harness call. The default is `dosker`. The `legacy` value stays
-  for one milestone.
+  options to each harness call. `harness.py` and `run.py` default to `dosker`,
+  and `harness_dos.py` defaults to `legacy` for this rollout. The `legacy`
+  value stays for one milestone.
 - **FR-018**: The fingerprint MUST include `tools/rebuild/dosker.py`, the four
   Doskerfile digests, the image digests, and the pinned Dosker version.
 - **FR-019**: The design MUST document the future uses and the Dosker feature
@@ -381,6 +398,47 @@ _Future Extensions_ list their own requests.
   3 instructions and 6 of 9 bytes, the stored verdict. The behavior finds the
   4 markers in the Dosker FreeDOS base with the 2.01a.
 
+#### RD-006: The per-record container model
+
+- **Question**: does `run.py` own long sessions, or does each build
+  and behavior check own one container?
+- **Evidence**: the reliability slice validated the current model. A
+  parallel record run starts one harness subprocess per build and per
+  behavior check, and each call uses one container, one read-only V2
+  toolchain volume per worker, and a per-module lock. Its post-retry
+  8-worker pass reported no holder failure, and its 221 failures match
+  the 4-worker run (findings, "The Dosker result evidence and the holder
+  retry", and "The parallel run does not change the identity
+  failures").
+- **Evidence**: the code already implements the model. `run.py` runs
+  `_run_entry` per record, takes a volume from `VOLUME_POOL`, and
+  holds `_module_lock`; it starts no container and never calls
+  `DoskerClient`. `harness.py` starts one container in `build_dosker`
+  and in `run_dosker`, and removes it in a `finally` block. The
+  identity check starts no container.
+- **Evidence**: a 25-module behavior session produced 24 false
+  failures in the file tests. One container per module produced 0
+  differences (RD-003). A long behavior session is therefore not
+  safe.
+- **Decision**: use the per-check container model. `run.py` starts
+  one harness subprocess per build and per behavior check. Each call
+  starts one container and removes it in a `finally` block. `run.py`
+  starts no container. The identity check starts none. No container
+  serves a second record. The build mounts its toolchain volume
+  read-only on `D:`. A worker holds a per-module lock, because two
+  records of one module share the module EXE, the map, and the
+  behavior output. The image build may reuse one container for the
+  full module set. The record run does not.
+- **Rejected**: `run.py` owns a build session of at most 25 modules
+  and one behavior session per module. The reliability slice already
+  validated the per-check model, and the code implements it. That
+  model also rebuilds a working parallel path and adds a batch-build
+  step that the Data Flow does not describe. RD-003 already fixes the
+  behavior run at one container per module, so it supplies no reason
+  for a batch build.
+- **Finding**: `docs/explanation/findings.md`, "The per-record
+  container model".
+
 ## Approaches Considered
 
 ### Dosker Is The Engine, Screamer Keeps The Contract — Recommended
@@ -473,10 +531,14 @@ flowchart LR
 5. The client copies `C:\WORK\<EXE>` and the map into `work/rebuild/`.
 6. `diff_module.py` and `oracle.py` compare the rebuilt body with the shipped
    body. The result goes through `store.py`.
-7. For the behavior run, `run.py` starts one session per module. The harness
-   stages the EXE and `DOS4GW.EXE` beside it, sets the work directory, runs
-   the recipe command, and copies the output to `work/rebuild/<output>`. The
-   session stops after the check.
+7. For the behavior run, `run.py` starts one harness subprocess per
+   behavior check. The harness starts one container for the module,
+   stages the EXE and `DOS4GW.EXE` beside it, sets the work
+   directory, runs the recipe command, and copies the output to
+   `work/rebuild/<output>`. The harness removes the container in a
+   `finally` block, so the record run leaves no running container.
+   No container serves a second record. The identity check and
+   `run.py` start no container.
 8. For the image, `image_plan.py` reads `link.json`, compiles the modules in
    plan order, links them with the period runtime, and copies the image back.
 9. `image_compare.py --coverage` compares the regions and prints the coverage.
@@ -540,9 +602,11 @@ class DoskerClient:
   `D:`, `E:`, or `F:`.
 - `holder_path` names the holder file of one volume. `repair_holder` deletes
   an empty holder file and reports the removal.
-- A `Session` wrapper that holds one container and closes it is a Slice 3
-  decision. The current client starts and removes each container through
-  `DoskerClient`.
+- The client holds no `Session` wrapper. Each harness call starts
+  and removes its own container through `DoskerClient`. `run.py`
+  starts no container, and the identity check starts none. No
+  container serves a second record (RD-006), so a long-lived
+  session object adds no value.
 - The harness sets a flat container name from the module name and a
   six-character stable SHA-1 suffix, and removes the container in a `finally`
   block.
@@ -561,9 +625,13 @@ class DoskerClient:
 | `harness.py` | `--toolchain-volume NAME` | `screamer-watcom-v2-tools` | The toolchain volume of the build. |
 | `harness_dos.py` | `--module NAME` | required | The module record name. |
 | `harness_dos.py` | `--timeout SECONDS` | `600` | The build timeout. |
+| `harness_dos.py` | `--backend dosker\|legacy` | `legacy` | Select the environment. |
+| `harness_dos.py` | `--dosker PATH` | `dosker` from `PATH` | The binary. |
+| `harness_dos.py` | `--data-root PATH` | `work/dosker/root` | The Dosker store. |
 
-The `harness_dos.py` backend options (`--backend`, `--dosker`, `--data-root`)
-are a Slice 2 decision. The current tool has no backend option.
+The `harness_dos.py` `dosker` value uses the `freedos:1.3` base and the
+`screamer-watcom10-tools` volume on `D:`. It sets `WATCOM=D:\WATCOM`, links
+with `D:\WATCOM\BIN\WLINK.EXE`, and reads no `work/watcom10`.
 
 The exit code map stays:
 
@@ -574,13 +642,22 @@ The exit code map stays:
 | 2 | Missing record, missing recipe, or a bad argument. |
 | 3 | The environment is absent (Docker, DOSBox-X, or Dosker). |
 
+That map is the `harness.py`, `run.py`, and client map. `harness_dos.py` keeps
+0 on success, 2 for a build failure or a bad argument or a missing record, and
+3 when the environment is absent (DOSBox-X, the period toolchain, the Dosker
+binary, or the 10.0a volume). It maps `DoskerError` to 2 and `DoskerMissing`
+to 3. This deviates from the `harness.py` and `run.py` table, where a build
+failure is 1. `harness_dos.py` does not use exit 1.
+
 ### Doskerfiles
 
 The four sources are `tools/rebuild/doskerfiles/base.Doskerfile`,
 `v2.Doskerfile`, `10a.Doskerfile`, and `run.Doskerfile`. `prepare` builds
 from `base.Doskerfile` and `run.Doskerfile`. `v2.Doskerfile` and
 `10a.Doskerfile` pin the same base image and are fingerprint inputs, not
-build inputs. The toolchain lives in the volume.
+build inputs. The toolchain lives in the volume. The period build uses the
+`freedos:1.3` base and the `screamer-watcom10-tools` volume; `10a.Doskerfile`
+pins the base and is a fingerprint input, not a build input.
 
 The V2 toolchain is 121 MiB. The FreeDOS base is 32 MiB. A `COPY` of the
 toolchain into the base fails at the `RUN` step with
@@ -758,6 +835,11 @@ result adds `extender_digest` to the same set.
 | The whole image is absent | skip | Keep the stage 11 skip. |
 | A coverage region is unmodeled | 1 | Report the region as a plan gap, not a build failure. |
 
+Every row with exit 1 above is a `harness.py` or client code. `harness_dos.py`
+returns 2 for those conditions because it maps `DoskerError` and a failed
+batch to 2, and returns 3 for an absent environment. It has no run path and no
+row that returns 1.
+
 ## Security And Privacy
 
 - Dosker does not sandbox an image. QEMU TCG is not a security boundary.
@@ -772,10 +854,21 @@ result adds `extender_digest` to the same set.
 
 - **NFR-001**: The record run with Dosker MUST take no more than twice the
   recorded Docker baseline. Measure the baseline before the default switch.
-- **NFR-002**: A build MAY reuse one container for a batch of at most 25
-  modules. A behavior run MUST start a fresh session per module, because a
-  long session accumulates DOS state. The DOSBox-X behavior run MUST enable
-  long file names, because the test harnesses use them.
+- **NFR-002**: `run.py` MUST start one harness subprocess per build
+  and per behavior check. Each call starts one container and removes
+  it in a `finally` block, so a record run leaves no running
+  container. `run.py` starts no container. The identity check starts
+  none. No container serves a second record. A 25-module behavior
+  session produced 24 false failures (RD-003), so the behavior run
+  MUST use a fresh container for each behavior check. A parallel
+  record run MUST use one read-only V2 toolchain volume per worker, because
+  Dosker attaches a named volume to one container (RD-004). A worker
+  MUST hold a per-module lock, because two records of one module
+  share the module EXE, the map, and the behavior output. The
+  reliability slice validated this model in a parallel run
+  after the holder retry (RD-006). The image build MAY reuse one container
+  for the full module set. The DOSBox-X behavior run MUST enable long
+  file names, because the test harnesses use them.
 - **NFR-003**: The output MUST print the image tag, the image digest, the
   engine command, and the guest exit code. A log file MUST hold the same
   facts.
@@ -793,7 +886,8 @@ result adds `extender_digest` to the same set.
   - A fake `dosker` program in a temporary directory. It reads the
     arguments and returns a chosen exit code.
   - Test the version check, the exit-code map, the 8.3 check, the 127
-    character check, the `BUILD.BAT` text, and the link plan parse.
+    character check, the `BUILD.BAT` text, the link plan parse, and the
+    container removal on success, on a failed exec, and on a failed start.
   - No Docker, no DOSBox-X, and no game directory.
 - **Golden tests**: Compare the generated `BUILD.BAT`, the link response
   file, and the Doskerfile copies with pinned text.
@@ -810,9 +904,10 @@ result adds `extender_digest` to the same set.
   compare the check count.
 - **Pipeline**: The stage 11 whole-image check MUST print the coverage line
   when the image exists. The count stays at 303.
-- **Behavior run**: Use one fresh session per module, the DOS/4G 2.01a
-  extender beside the EXE, and long file names where the DOS supports them.
-  Do not batch the behavior runs.
+- **Behavior run**: Use one fresh container for each behavior
+  check, the DOS/4G 2.01a extender beside the EXE, and long file
+  names where the DOS supports them. Do not reuse a container for
+  a second check.
 
 ## Rollout And Compatibility
 
@@ -843,7 +938,7 @@ The compatibility rules are:
 | A future toolchain input has a long name. | The image build fails. | The setup enumerates the names and fails early. The current inputs pass. See RD-002. |
 | The toolchain exceeds the base image. | The `RUN` fails with no space. | Use the toolchain volume. See RD-004. |
 | The FreeDOS base rejects the V2 DOS/4GW stub. | The behavior run fails. | The setup extracts the DOS/4G 2.01a from the pinned DOSBox-X; the 2.01a accepts the stub. See RD-005. |
-| QEMU TCG boot time slows the record run. | Long CI runs. | Batch the builds. The behavior run boots once per module, as the Docker baseline does. Measure. Use a snapshot later. |
+| QEMU TCG boot time slows the record run. | Long CI runs. | Run records in parallel, with one container per build and behavior check. The behavior run boots once per container, as the Docker baseline does. Measure. Use a snapshot later. |
 | Dosker 0.1.5 is young. | A bug blocks the build. | Pin the release. Keep the change small. File the fix in Dosker. |
 | The whole image has no data model. | The gate cannot pass. | Report coverage. Do not claim a pass. |
 | CI cannot build the FreeDOS base. | No images in CI. | Cache the image store. Pin the agent binary and the FreeDOS ZIP. |
@@ -851,7 +946,7 @@ The compatibility rules are:
 
 ## Open Questions
 
-The former blocking questions are resolved in RD-001 to RD-005.
+The former blocking questions are resolved in RD-001 to RD-006.
 
 | Question | Owner | Resolution Path |
 | --- | --- | --- |

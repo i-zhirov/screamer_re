@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import queue
 import subprocess
 import sys
 import tempfile
@@ -64,6 +65,11 @@ class RunTestCase(unittest.TestCase):
         store.TOOLS_DIR = self.saved_tools
         with run.MODULE_LOCKS_GUARD:
             run.MODULE_LOCKS.clear()
+        while True:
+            try:
+                run.VOLUME_POOL.get_nowait()
+            except queue.Empty:
+                break
         self.temporary.cleanup()
 
     def write_record(self, address: int, record: dict) -> Path:
@@ -724,6 +730,31 @@ class RunTestCase(unittest.TestCase):
         third = run._module_lock("free")
         self.assertIs(first, second)
         self.assertIsNot(first, third)
+
+    def test_failed_entry_returns_the_volume(self) -> None:
+        run.VOLUME_POOL.put("v0")
+        record = self.record("0x300ec", module="free", checks=["build"])
+        with mock.patch.object(
+            run, "_run_record", side_effect=RuntimeError("boom")
+        ):
+            result = run._run_entry(1, record, None, {}, mock.Mock())
+        self.assertEqual(result[2], "FAIL")
+        self.assertIs(result[4], False)
+        self.assertEqual(run.VOLUME_POOL.get_nowait(), "v0")
+        self.assertFalse(run.MODULE_LOCKS["free"].locked())
+
+    def test_entry_holds_the_module_lock_during_the_record(self) -> None:
+        locked: list[bool] = []
+        record = self.record("0x300ec", module="free", checks=["build"])
+
+        def observe(*_args: object) -> tuple[dict[str, dict], str, str, bool]:
+            locked.append(run.MODULE_LOCKS["free"].locked())
+            return {}, "PASS", "ok", False
+
+        with mock.patch.object(run, "_run_record", side_effect=observe):
+            run._run_entry(1, record, None, {}, mock.Mock())
+        self.assertEqual(locked, [True])
+        self.assertFalse(run.MODULE_LOCKS["free"].locked())
 
     def test_jobs_needs_toolchain_volumes(self) -> None:
         arguments = [
