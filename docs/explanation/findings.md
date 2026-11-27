@@ -20444,18 +20444,17 @@ temporary `-od` recipe.
   this finding.
 - Open question: none.
 
-## The CI seeds the DOS/4G 2.01a extender on Linux
+## The CI reuses the DOS/4G 2.01a extender from the encrypted asset
 
 - Observation: `extract_extender` pins the macOS DOSBox-X whole-file SHA-256
   and reads the macOS offset.  A Linux DOSBox-X cannot match them.  The
   extender is OS-independent: 353,668 bytes, SHA-256
   `87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919`.
-- Observation: on a Linux cache miss the workflow downloads the file from
-  `SCREAMER_EXTENDER_URL`, verifies `SCREAMER_EXTENDER_SHA256`, and `prepare`
-  reuses `work/dosker/DOS4GW.EXE`.  The setup record field `dosbox_x` is
-  `null` on reuse.
-- Inference: the Linux extender setup needs no DOSBox-X.  The record run and
-  the legacy baseline still need the runner's DOSBox-X 2026.10.01.
+- Observation: the encrypted asset holds the file at `dosker/DOS4GW.EXE`.  On a
+  cache miss the workflow copies it to `work/dosker/DOS4GW.EXE`, and `prepare`
+  reuses it.  The setup record field `dosbox_x` is `null` on reuse.
+- Inference: the Linux and macOS extender setup needs no DOSBox-X.  The record
+  run and the legacy baseline still need the pinned DOSBox-X from the asset.
 - Evidence: `python3 -m unittest discover -s tools/rebuild/tests -p
   'test_dosker_setup.py'` and `python3 tools/rebuild/dosker_setup.py --check`.
 - Open question: none.
@@ -20465,12 +20464,36 @@ temporary `-od` recipe.
 - Observation: `harness.py` reads the shipped `DOS4GW.EXE` from
   `store.DEFAULT_ORIGINAL.parent`, which is
   `$HOME/Documents/Screamer.app/Contents/Resources/game`.
-- Observation: the Linux job has the game directory at `SCREAMER_GAME_DIR`.
-  The macOS job falls back to the default path.  Both jobs link the default
-  path to the game directory when the two differ, before the Docker baseline
-  and the legacy free run.
-- Inference: the legacy harness finds the shipped `DOS4GW.EXE` on both
-  runners without a copy.
+- Observation: both public jobs decrypt the game to `$RUNNER_TEMP/ci/game` and
+  write `GAME_DIR`.  Both link the default path to `GAME_DIR` when the two
+  differ, before the Docker baseline and the legacy free run.
+- Inference: the legacy harness finds the shipped `DOS4GW.EXE` on both public
+  runners without a persistent copy.
 - Evidence: `rg -n 'DEFAULT_ORIGINAL|DOS4GW' tools/rebuild/harness.py
   tools/rebuild/store.py`.
 - Open question: none.
+
+## The CI decrypts an encrypted input asset on a public runner
+
+- Observation: `tools/ci/seal_ci_inputs.sh` builds one plaintext bundle with
+  `game/STARTH.EXE`, `game/DOS4GW.EXE`, `dosker/root/`, `dosker/setup.json`,
+  `dosker/DOS4GW.EXE`, and `bin/`, then encrypts it with
+  `openssl enc -aes-256-cbc -pbkdf2 -salt -iter 200000`.  The 10.0a toolchain
+  is inside `dosker/root/`.
+- Observation: the repository secret `SCREAMER_CI_PASSPHRASE` holds the
+  passphrase.  The four variables `SCREAMER_CI_BUNDLE_URL` and
+  `SCREAMER_CI_BUNDLE_SHA256` (Linux) and `SCREAMER_CI_BUNDLE_URL_MACOS` and
+  `SCREAMER_CI_BUNDLE_SHA256_MACOS` name the assets.  The workflow reads the
+  secret only in the decrypt step.
+- Observation: the decrypt step writes the image store to `work/dosker`, keeps
+  the game in `$RUNNER_TEMP/ci/game`, and an `if: always()` step deletes
+  `$RUNNER_TEMP/ci`.  The image store stays in `work/dosker` for the cache.  The
+  job uploads only the parity and coverage records.  A fork pull request gets
+  no secret, so the Linux job skips it; the macOS job is schedule-only.
+- Inference: the public runner needs no persistent game or toolchain.  The 10.0a
+  tree stays in the encrypted asset and the image-store cache; it never enters
+  git or an artifact.
+- Evidence: `sh -n tools/ci/seal_ci_inputs.sh`; a round-trip with the test
+  passphrase `test-passphrase`; `rg -n 'SCREAMER_CI_PASSPHRASE|SCREAMER_CI_BUNDLE_URL|ubuntu-latest|macos-14' .github/workflows/pipeline.yml`.
+- Open question: none.  The owner approved the encrypted-asset model and the
+  10.0a tree inside the asset on 2026-11-27.

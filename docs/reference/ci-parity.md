@@ -2,78 +2,106 @@
 
 The pipeline holds two Dosker jobs.  The `dosker-linux` job runs the record
 checks, the free parity, and the whole-image regression on Linux x86_64.  The
-`dosker-macos-nightly` job runs the record checks on macOS arm64.  This page
-records the jobs, the runners, the inputs, the event gating, and the expected
-results.  The measured values are in `work/ci/parity.json` and
-`work/ci/macos.json`.
+`dosker-macos-nightly` job runs the record checks on macOS arm64.  Both run on
+public GitHub runners and decrypt one encrypted release asset per platform.
+This page records the jobs, the runners, the encrypted inputs, the cache, the
+event gating, and the expected results.  The measured values are in
+`work/ci/parity.json` and `work/ci/macos.json`.
 
 ## Jobs and runners
 
 | Job | Event | Runner | Role |
 | --- | --- | --- | --- |
-| `syntax` | every event | `ubuntu-latest` | compile every tool, run the unit suite, and check the record-run script |
+| `syntax` | every event | `ubuntu-latest` | compile every tool, run the unit suite, and check the record-run and seal scripts |
 | `status` | push and pull_request | `ubuntu-latest` | regenerate and publish the status page |
 | `pipeline` | push and pull_request, when `SCREAMER_SELF_HOSTED` is `true` | `self-hosted, macOS, screamer-artifacts` | run the full check |
 | `deploy` | push to `master` | `ubuntu-latest` | publish the Pages site |
-| `dosker-linux` | push and pull_request, when `SCREAMER_SELF_HOSTED` is `true` | `self-hosted, linux, screamer-artifacts` | record checks, free parity, whole-image regression, and the parity record |
-| `dosker-macos-nightly` | `schedule`, when `SCREAMER_SELF_HOSTED` is `true` | `self-hosted, macOS, screamer-artifacts` | record checks and the macOS record |
+| `dosker-linux` | push and a same-repository pull_request | `ubuntu-latest` | record checks, free parity, whole-image regression, and the parity record |
+| `dosker-macos-nightly` | `schedule` | `macos-14` | record checks and the macOS record |
 
 ## Schedule and event gating
 
 The schedule is `0 3 * * *` in UTC.
 
-- `syntax` runs on every event.  It is the prerequisite of both Dosker jobs.
+- `syntax` runs on every event.  It is the prerequisite of the two Dosker jobs.
 - `status`, `pipeline`, and `dosker-linux` run on push and pull_request only.
 - `deploy` runs on a push to `master` only.
 - On `schedule`, only `syntax` and `dosker-macos-nightly` run.  The nightly
-  starts no Pages deploy and no Linux runner work.
+  starts no Pages deploy and no Linux job.
+- `dosker-linux` also runs on a same-repository pull_request.  A fork
+  pull_request skips it, because a fork gets no secret, and the job cannot
+  decrypt the inputs.  The gate is
+  `github.event_name == 'push' || (github.event_name == 'pull_request' &&
+  github.event.pull_request.head.repo.full_name == github.repository)`.
+
+## Encrypted input asset
+
+The game, the V2 and 10.0a toolchains, and the pinned tools are one encrypted
+release asset per platform.  The asset keeps them out of git and out of a public
+artifact.  The 10.0a toolchain is inside the asset.
+
+- **Secret**: `SCREAMER_CI_PASSPHRASE`.  The workflow reads it only in the
+  decrypt step through `${{ secrets.SCREAMER_CI_PASSPHRASE }}`.  It never
+  prints the passphrase and never writes it to a file.
+- **Asset layout**: `game/STARTH.EXE`, `game/DOS4GW.EXE`, `dosker/root/` (the
+  prepared image store), `dosker/setup.json`, `dosker/DOS4GW.EXE`, `bin/dosker`,
+  and `bin/dosbox-x`.
+- **Encryption**: `openssl enc -aes-256-cbc -pbkdf2 -salt -iter 200000`; the
+  decrypt uses the same `-iter 200000`.  The owner seals the asset with
+  `tools/ci/seal_ci_inputs.sh`.
+- **Decrypt**: the step downloads the asset, checks its SHA-256, decrypts it to
+  `$RUNNER_TEMP/inputs.tar.gz`, and extracts it to `$RUNNER_TEMP/ci`.
+- **Image store**: on a cache miss the job copies `dosker/root`,
+  `dosker/setup.json`, and `dosker/DOS4GW.EXE` to `work/dosker`.
+- **Game**: the job keeps the game at `$RUNNER_TEMP/ci/game`, writes
+  `GAME_DIR` to `$GITHUB_ENV`, and deletes `$RUNNER_TEMP/ci` in an
+  `if: always()` step.
+- **Tools**: the job adds `$RUNNER_TEMP/ci/bin` to `PATH` and makes the two
+  binaries executable.
+- **Artifacts**: the workflow uploads only `work/ci/parity.json` and
+  `work/rebuild/image_coverage.json`, or `work/ci/macos.json`.  The game and the
+  toolchain never go in an artifact.
 
 ## Runner prerequisites
 
-Both jobs need DOSBox-X 2026.10.01 on the runner `PATH`.  The Linux job verifies
-it with `dosbox-x --version` and does not install it.  The Docker baseline and
-the legacy free run need DOSBox-X.  The macOS job also uses DOSBox-X for the
-extender extraction on a cache miss.
+Both jobs use a public runner.  Python 3.14 comes from `actions/setup-python`.
+The pinned Dosker and DOSBox-X come from the asset.
 
 | Runner | Prerequisites |
 | --- | --- |
-| Linux x86_64 | Docker with the pinned V2 image, QEMU/KVM, DOSBox-X 2026.10.01, `mtools`, `curl`, `tar`, `sha256sum`, passwordless `sudo apt-get`, Python 3.14 with capstone 5.0.9, and the V2 and 10.0a toolchain trees |
-| macOS arm64 | Dosker 0.1.5 on `PATH`, Homebrew QEMU, DOSBox-X 2026.10.01, `mtools`, Python 3.14 with capstone 5.0.9, and the same toolchain trees |
+| `ubuntu-latest` | Docker, passwordless `sudo apt-get`, `openssl`, `curl`, `tar`, `sha256sum`; the job installs `qemu-system-x86` and `mtools` |
+| `macos-14` (arm64) | Homebrew, `openssl`, `curl`, `tar`, `shasum`; the job installs `qemu` and `mtools` with Homebrew |
 
 The Linux job installs `qemu-system-x86` at the repository variable
-`SCREAMER_QEMU_VERSION`.  The macOS job uses Homebrew QEMU.  Both jobs verify
-`qemu-system-i386 --version`.
+`SCREAMER_QEMU_VERSION` when it is set, and the package default when it is not.
+The macOS job uses Homebrew QEMU.  Both jobs verify `qemu-system-i386 --version`.
 
-## Repository variables
+The full-check `pipeline` job stays on the `self-hosted, macOS,
+screamer-artifacts` runner, because it needs the full game, Nix, and the Ghidra
+loader.
 
-| Variable | Use |
-| --- | --- |
-| `SCREAMER_SELF_HOSTED` | `true` enables the self-hosted jobs |
-| `SCREAMER_GAME_DIR` | the game directory; required on Linux, with a fallback on macOS |
-| `SCREAMER_QEMU_VERSION` | the `qemu-system-x86` package version on Linux |
-| `DOSKER_RELEASE_URL` | the Dosker release gzip tar; its root holds the executable `dosker` |
-| `DOSKER_RELEASE_SHA256` | the SHA-256 digest of the Dosker archive |
-| `SCREAMER_TOOLCHAIN_V2` | the OpenWatcom V2 toolchain tree |
-| `SCREAMER_TOOLCHAIN10` | the Watcom 10.0a toolchain tree |
-| `SCREAMER_DOSKER_AGENT` | the `DOSKER.EXE` agent binary |
-| `SCREAMER_FREEDOS_ZIP` | the FreeDOS ZIP |
-| `SCREAMER_EXTENDER_URL` | the published 353,668-byte DOS/4G 2.01a extender |
-| `SCREAMER_EXTENDER_SHA256` | `87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919` |
+## Repository secret and variables
+
+| Name | Kind | Use |
+| --- | --- | --- |
+| `SCREAMER_CI_PASSPHRASE` | secret | the decryption passphrase for both assets |
+| `SCREAMER_CI_BUNDLE_URL` | variable | the Linux asset URL |
+| `SCREAMER_CI_BUNDLE_SHA256` | variable | the Linux asset SHA-256 |
+| `SCREAMER_CI_BUNDLE_URL_MACOS` | variable | the macOS asset URL |
+| `SCREAMER_CI_BUNDLE_SHA256_MACOS` | variable | the macOS asset SHA-256 |
+| `SCREAMER_QEMU_VERSION` | variable, optional | the `qemu-system-x86` package version on Linux |
+| `SCREAMER_SELF_HOSTED` | variable | `true` enables the full-check `pipeline` job |
+| `SCREAMER_GAME_DIR` | variable | the game directory for the full-check `pipeline` job only |
 
 ## The game directory
 
-The Linux job requires `SCREAMER_GAME_DIR`.  It fails with a clear message when
-the variable is unset, because it reads the value with
-`GAME_DIR="${SCREAMER_GAME_DIR:?set SCREAMER_GAME_DIR}"`.  The macOS job falls
-back to `$HOME/Documents/Screamer.app/Contents/Resources/game` when the variable
-is unset.
-
-Both jobs create `$HOME/Documents/Screamer.app/Contents/Resources/game` as a
-symlink to the game directory when the two differ.  The reason is that
-`harness.py` reads the shipped `DOS4GW.EXE` from `store.DEFAULT_ORIGINAL.parent`,
-which is that default path.  The link exists before the Docker baseline and the
-legacy free run.  The job fails with exit 2 when the default path is a real
-directory, so it never replaces a real directory.
+The decrypt step writes `GAME_DIR=$RUNNER_TEMP/ci/game` to `$GITHUB_ENV`.  Both
+jobs create `$HOME/Documents/Screamer.app/Contents/Resources/game` as a symlink
+to the game directory when the two differ.  The reason is that `harness.py`
+reads the shipped `DOS4GW.EXE` from `store.DEFAULT_ORIGINAL.parent`, which is
+that default path.  The link exists before the Docker baseline and the legacy
+free run.  The job fails with exit 2 when the default path is a real directory,
+so it never replaces a real directory.
 
 ## The image-store cache
 
@@ -91,27 +119,24 @@ dosker-${{ runner.os }}-0.1.5-${{ hashFiles('tools/rebuild/doskerfiles/base.Dosk
 
 The restore prefix is `dosker-${{ runner.os }}-0.1.5-`.  The key covers the OS,
 the Dosker version, and the four Doskerfile digests.  On a cache hit the
-restored store holds the extender.
-
-## The extender seed and reuse
-
-On a Linux cache miss, the job seeds `work/dosker/DOS4GW.EXE` from
-`SCREAMER_EXTENDER_URL` and verifies `SCREAMER_EXTENDER_SHA256`.  Then
-`dosker_setup.py` reuses the seeded file, so the extender setup needs no
-DOSBox-X.  The record run and the legacy baseline still need the runner's
-DOSBox-X 2026.10.01, which the job verifies.  The macOS cache miss extracts the
-2.01a from the pinned DOSBox-X.
-
-The reason for the seed is that `extract_extender` pins the macOS DOSBox-X
-whole-file SHA-256 and reads the macOS file offset.  A Linux DOSBox-X cannot
-match them.  The extender is OS-independent, so the same 353,668-byte file
-serves both runners.
+restored store holds the extender.  On a cache miss the decrypt step copies the
+image store, the setup record, and the extender from the asset.  The cache stays
+after the job; the game does not.
 
 The cache invalidation inputs are:
 
 - the Dosker version and the four Doskerfile digests change the key,
 - the base image and the toolchain contents need a manual cache deletion,
   because the key covers neither.
+
+## The extender
+
+The asset holds the OS-independent DOS/4G 2.01a extender as
+`dosker/DOS4GW.EXE`: 353,668 bytes, SHA-256
+`87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919`.
+`dosker_setup.py` reuses the pre-placed file, so the extender setup needs no
+DOSBox-X.  The record run and the legacy baseline still need the pinned
+DOSBox-X from the asset.
 
 ## Checks and expected results
 

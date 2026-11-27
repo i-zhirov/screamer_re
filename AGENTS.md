@@ -72,7 +72,7 @@ screamer_re/
 ├── .githooks/
 │   └── pre-commit             # update the status page before every commit
 ├── .github/workflows/
-│   └── pipeline.yml           # CI: the syntax gate, the status page, the Pages deploy, the full check, and the two Dosker jobs with the image-store cache
+│   └── pipeline.yml           # CI: the syntax gate, the status page, the Pages deploy, the full check, and the two public Dosker jobs with an encrypted input asset and the image-store cache
 ├── docs/
 │   ├── explanation/
 │   │   ├── dosker-integration.md  # DOSker build and run substrate design
@@ -87,6 +87,8 @@ screamer_re/
 │       ├── program-map.md      # the recovered startup path and functions
 │       └── tooling.md         # tools, commands, host tools, and limits
 ├── tools/
+│   ├── ci/
+│   │   └── seal_ci_inputs.sh  # seal the game, image store, and tools into the encrypted CI asset
 │   ├── cross_check.py         # compare four identity facts across three tools
 │   ├── dosboxx_control.py     # drive the DOSBox-X debugger control socket
 │   ├── ghidra/                # Ghidra loader install, decompile, and identity scripts
@@ -176,6 +178,7 @@ python3 tools/rebuild/harness_dos.py build --module free --backend dosker
 ```sh
 python3 -m py_compile tools/le.py tools/inventory.py tools/extract_cd_image.py tools/dosboxx_control.py tools/entry_probe.py tools/gfx_container.py tools/export_assets.py tools/sound_bank.py tools/member_probe.py tools/cross_check.py tools/rebuild/diff_module.py tools/rebuild/oracle.py tools/rebuild/store.py tools/rebuild/schema.py tools/rebuild/image_compare.py tools/rebuild/image_plan.py tools/rebuild/harness.py tools/rebuild/dosker.py tools/rebuild/dosker_setup.py tools/rebuild/measure_run_parity.py tools/rebuild/ci_image_gate.py tools/rebuild/harness_dos.py tools/rebuild/watcom10_setup.py tools/rebuild/run.py tools/rebuild/view.py tools/rebuild/docs.py tools/rebuild/callgraph.py tools/pipeline_check.py
 sh -n tools/rebuild/check_record_run.sh
+sh -n tools/ci/seal_ci_inputs.sh
 python3 tools/le.py info ~/Documents/Screamer.app/Contents/Resources/game/STARTH.EXE
 python3 tools/inventory.py ~/Documents/Screamer.app/Contents/Resources/game
 python3 tools/rebuild/diff_module.py --original ~/Documents/Screamer.app/Contents/Resources/game/STARTH.EXE --original-address 0x300ec --rebuilt work/rebuild/free.exe --rebuilt-map work/rebuild/free.map --rebuilt-symbol free_
@@ -378,12 +381,18 @@ through the store.
   the whole-image build writes `work/rebuild/STARTH.EXE`, stage 11 adds the
   image check, and the compatibility image fails it.
 - The CI `dosker-linux` job runs the record checks, the free parity, and the
-  image regression on Linux x86_64, and `dosker-macos-nightly` runs the record
-  checks on macOS arm64 at 03:00 UTC.  Both restore the image store.  Both link
-  the default game directory to the game directory when the two differ, so the
-  legacy harness finds the shipped `DOS4GW.EXE`.  The Linux job seeds and reuses
-  the extender, writes `work/ci/parity.json` with the ratio, and the macOS
-  nightly writes `work/ci/macos.json` with the record-run verdict and no ratio.
+  image regression on Linux x86_64 on `ubuntu-latest`, and
+  `dosker-macos-nightly` runs the record checks on macOS arm64 on `macos-14` at
+  03:00 UTC.  Both decrypt one encrypted release asset per platform with the
+  `SCREAMER_CI_PASSPHRASE` repository secret, restore the image store, and
+  delete the decrypted game in an `if: always()` step.  Both link the default
+  game directory to the decrypted game directory when the two differ, so the
+  legacy harness finds the shipped `DOS4GW.EXE`.  The asset holds the game, the
+  V2 and 10.0a toolchains, the extender, and the pinned tools; the owner seals
+  it with `tools/ci/seal_ci_inputs.sh`.  A fork pull request gets no secret, so
+  the Linux job skips it.  The Linux job writes `work/ci/parity.json` with the
+  ratio, and the macOS nightly writes `work/ci/macos.json` with the record-run
+  verdict and no ratio.
 - Stage 12 checks the program-map tables and the call graph for drift.  The
   call graph check needs capstone and the original executable.
 - The identity gate has two modes.  The default gate accepts the three

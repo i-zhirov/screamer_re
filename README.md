@@ -158,10 +158,12 @@ also runs the whole-image oracle when `--rebuilt-image` exists, and reports a
 skip when no whole image is built.  CI runs the syntax gate and the unit suite
 on every push and pull request.  The full check runs on a self-hosted macOS
 runner.  The `dosker-linux` job runs the Dosker record checks, the free parity,
-and the whole-image regression on a self-hosted Linux x86_64 runner.  The
-`dosker-macos-nightly` job runs the Dosker record checks on a self-hosted macOS
-arm64 runner at 03:00 UTC.  The [CI parity](docs/reference/ci-parity.md) page
-records the jobs, the cache, and the repository variables.
+and the whole-image regression on `ubuntu-latest`, and `dosker-macos-nightly`
+runs the Dosker record checks on `macos-14` at 03:00 UTC.  Both decrypt one
+encrypted release asset per platform with the `SCREAMER_CI_PASSPHRASE`
+repository secret, and both delete the decrypted game after the job.  The
+[CI parity](docs/reference/ci-parity.md) page records the jobs, the asset, the
+cache, and the repository variables.
 The pre-commit hook regenerates the status page; enable the hooks once per clone:
 
 ```sh
@@ -181,13 +183,16 @@ GitHub Actions runs the syntax gate on every push and pull request.  The full
 check runs on a self-hosted runner that holds the game, DOSBox-X, Nix, and the
 loader.  Register the runner with the labels `macOS` and `screamer-artifacts`,
 and set the repository variable `SCREAMER_SELF_HOSTED` to `true` to enable that
-job.  The two Dosker jobs use the same gate.  They restore the image store with
-`actions/cache@v4` and link the default game directory to `SCREAMER_GAME_DIR`
-when the two differ.  The Linux job installs Dosker 0.1.5 and QEMU, seeds the
-pinned 2.01a extender on a cache miss, and writes `work/ci/parity.json`; the
-nightly writes `work/ci/macos.json`.  The
-[CI parity](docs/reference/ci-parity.md) page lists the runners, the cache, and
-the variables.
+job.  The two Dosker jobs run on the public `ubuntu-latest` and `macos-14`
+runners.  They decrypt one encrypted release asset per platform with the
+`SCREAMER_CI_PASSPHRASE` repository secret, restore the image store with
+`actions/cache@v4`, and link the default game directory to the decrypted game
+directory when the two differ.  Create the asset with
+`tools/ci/seal_ci_inputs.sh`; the asset holds the game, the V2 and 10.0a
+toolchains, the extender, and the pinned tools.  The Linux job writes
+`work/ci/parity.json`; the nightly writes `work/ci/macos.json`.  The
+[CI parity](docs/reference/ci-parity.md) page lists the runners, the asset, the
+cache, the secret, and the variables.
 
 ## Documentation
 

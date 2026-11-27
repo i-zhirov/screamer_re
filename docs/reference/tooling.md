@@ -18,6 +18,7 @@
 | `tools/rebuild/measure_run_parity.py` | write the Docker and Dosker parity record; exits 0 for a pass, 1 for a ratio above the limit, 2 for a bad input |
 | `tools/rebuild/ci_image_gate.py` | check the whole-image compare and coverage pair; exits 0 for the known gap, 1 for a false pass or an error |
 | `tools/rebuild/check_record_run.sh` | check a record-run log against the known failure; exits 0 for an acceptable run, 1 for an unacceptable run, 2 for a usage error |
+| `tools/ci/seal_ci_inputs.sh` | seal the game, image store, extender, and pinned tools into one AES-256 encrypted asset for CI; prints the output path and the SHA-256 |
 | `tools/ghidra/install_loader.sh` | install or check the LX/LE loader in Ghidra |
 | `tools/ghidra/identity.sh` | run the Ghidra identity script or check the Ghidra setup |
 | `tools/ghidra/LeIdentity.java` | the Ghidra headless identity script |

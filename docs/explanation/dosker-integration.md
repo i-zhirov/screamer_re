@@ -217,7 +217,11 @@ A contributor prepares the environments.
   each use needs.
 - **FR-020**: The CI MUST install the pinned Dosker release and QEMU, cache
   the image store, and run the record checks on Linux x86_64. The macOS arm64
-  run MUST stay a nightly job.
+  run MUST stay a nightly job. The pinned Dosker, DOSBox-X, game, and V2 and
+  10.0a toolchain inputs SHALL be one encrypted release asset per platform.
+  A repository secret SHALL hold the passphrase. The public runner SHALL
+  decrypt the inputs to an ephemeral directory and SHALL delete the game after
+  the job.
 
 ## Assumptions And Constraints
 
@@ -859,8 +863,16 @@ row that returns 1.
   project sources. The design adds no network service and no remote image.
 - The child environment is explicit. The client sets only `DOSKER_ROOT`.
 - The images hold no secret. The distribution holds no secret.
-- The 10.0a CD image is abandonware. It stays local under `work/`. The host
-  tree holds the extracted files.
+- The CI inputs are one encrypted release asset per platform. The asset holds
+  the game, the V2 and 10.0a toolchains, and the pinned tools. The passphrase
+  is the repository secret `SCREAMER_CI_PASSPHRASE`. The public runner decrypts
+  the asset to an ephemeral directory, copies the image store to the cache, and
+  deletes the game after the job. A fork pull request gets no secret, so the two
+  dosker jobs skip it. The workflow uploads only the parity and coverage
+  records, never the game or the toolchain.
+- The 10.0a CD image is abandonware. It stays local under `work/` and inside
+  the encrypted CI asset. The host tree holds the extracted files. It never
+  enters git or a CI artifact.
 
 ## Non-Functional Requirements
 

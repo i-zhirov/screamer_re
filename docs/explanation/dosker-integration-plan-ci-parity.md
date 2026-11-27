@@ -9,24 +9,24 @@
 - **Design**: `docs/explanation/dosker-integration.md`
 - **Roadmap**: `docs/explanation/dosker-integration-roadmap.md` — slice: `ci-parity`
 - **Depends on**: Slice 1 (reliability) and Slice 2 (dosker-10a-backend)
-- **Manual prerequisites**: A Linux x86_64 self-hosted runner with the game directory at the repository variable `SCREAMER_GAME_DIR` (required), Docker with the pinned V2 image, QEMU/KVM, DOSBox-X 2026.10.01 on `PATH` (the Docker baseline and the legacy free run need it; the job verifies it and does not install it), `mtools`, `curl`, `tar`, `sha256sum`, passwordless `sudo apt-get`, Python 3.14 with capstone 5.0.9, and the V2 and 10.0a toolchain trees; a macOS arm64 self-hosted runner with the game directory at `SCREAMER_GAME_DIR` or the fallback `$HOME/Documents/Screamer.app/Contents/Resources/game`, Dosker 0.1.5 on `PATH`, Homebrew QEMU, DOSBox-X 2026.10.01, `mtools`, Python 3.14 with capstone 5.0.9, and the same toolchain trees; both runners allow the CI to link `$HOME/Documents/Screamer.app/Contents/Resources/game` to the game directory when the two differ, and that path is absent, a symlink, or equal to the game directory, never a different real directory; the repository variables `SCREAMER_SELF_HOSTED=true`, `SCREAMER_GAME_DIR`, `SCREAMER_QEMU_VERSION`, `DOSKER_RELEASE_URL`, `DOSKER_RELEASE_SHA256`, `SCREAMER_TOOLCHAIN_V2`, `SCREAMER_TOOLCHAIN10`, `SCREAMER_DOSKER_AGENT`, `SCREAMER_FREEDOS_ZIP`, `SCREAMER_EXTENDER_URL` (the published 353,668-byte DOS/4G 2.01a extender), and `SCREAMER_EXTENDER_SHA256` (`87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919`); the `DOSKER_RELEASE_URL` points to a gzip tar archive whose root holds the executable `dosker`; the image-store cache.
-- **Goal**: Add the Linux x86_64 job that installs the pinned Dosker and QEMU, seeds the OS-independent DOS/4G 2.01a extender on a cold cache, caches the image store, runs the record checks, keeps the whole-image regression on its known gap, and records the Docker and Dosker times, and the nightly macOS arm64 job that verifies the runner's pinned Dosker and Homebrew QEMU, runs the record checks, and records the macOS result.
+- **Manual prerequisites**: The owner creates one encrypted input asset per platform with `tools/ci/seal_ci_inputs.sh` and publishes it as a release asset. The asset holds the game (`STARTH.EXE`, `DOS4GW.EXE`), the prepared image store with the V2 and 10.0a volumes (`work/dosker/root`), `work/dosker/setup.json`, the pinned `work/dosker/DOS4GW.EXE` extender, and the pinned `dosker` and `dosbox-x` binaries for the platform. The repository secret `SCREAMER_CI_PASSPHRASE` holds the passphrase. The repository variables `SCREAMER_CI_BUNDLE_URL` and `SCREAMER_CI_BUNDLE_SHA256` (Linux) and `SCREAMER_CI_BUNDLE_URL_MACOS` and `SCREAMER_CI_BUNDLE_SHA256_MACOS` (macOS) name the assets. The public `ubuntu-latest` runner has Docker and passwordless `sudo apt-get`, and installs QEMU and `mtools`; the public `macos-14` arm64 runner installs QEMU and `mtools` with Homebrew. The `pipeline` full-check job stays on the `[self-hosted, macOS, screamer-artifacts]` runner with the game directory at `SCREAMER_GAME_DIR`, Nix, the Ghidra loader, and `SCREAMER_SELF_HOSTED=true`. A fork pull request gets no secret, so the Linux job skips it; the macOS job is schedule-only.
+- **Goal**: Add the Linux x86_64 job on `ubuntu-latest` that downloads and decrypts the encrypted asset, runs the record checks, keeps the whole-image regression on its known gap, records the Docker and Dosker times, and caches the image store; and the nightly macOS arm64 job on `macos-14` that downloads and decrypts the macOS asset, runs the record checks, and records the macOS result. Both jobs delete the decrypted game after the run.
 
 ## Constraints
 
 - Dosker is pinned to `0.1.5`. The base image is `freedos:1.3`. The V2 volume is `screamer-watcom-v2-tools`. The run image is `screamer-run:1`.
-- The DOS/4G 2.01a extender is OS-independent: 353,668 bytes, SHA-256 `87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919`, the pinned `EXTENDER_SHA256`. `dosker_setup.py` extracts it from the pinned DOSBox-X, or reuses a pre-placed file at `--extender` whose SHA-256 is the pinned value. A reused extender needs no DOSBox-X. The Linux cache-miss path seeds `work/dosker/DOS4GW.EXE` from `SCREAMER_EXTENDER_URL` and verifies `SCREAMER_EXTENDER_SHA256`.
-- The legacy harness reads the shipped `DOS4GW.EXE` from `store.DEFAULT_ORIGINAL.parent`, `$HOME/Documents/Screamer.app/Contents/Resources/game`. Both jobs link that path to the game directory when the two differ, before the Docker baseline and the legacy free run.
-- FR-020: the CI MUST install the pinned Dosker release and QEMU, cache the image store, and run the record checks on Linux x86_64. The macOS arm64 run MUST stay a nightly job.
+- The DOS/4G 2.01a extender is OS-independent: 353,668 bytes, SHA-256 `87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919`, the pinned `EXTENDER_SHA256`. `dosker_setup.py` extracts it from the pinned DOSBox-X, or reuses a pre-placed file at `--extender` whose SHA-256 is the pinned value. A reused extender needs no DOSBox-X. The cache-miss path copies `work/dosker/DOS4GW.EXE` from the encrypted asset.
+- The legacy harness reads the shipped `DOS4GW.EXE` from `store.DEFAULT_ORIGINAL.parent`, `$HOME/Documents/Screamer.app/Contents/Resources/game`. Both jobs link that path to the decrypted game directory when the two differ, before the Docker baseline and the legacy free run.
+- FR-020: the CI MUST install the pinned Dosker release and QEMU, cache the image store, and run the record checks on Linux x86_64. The macOS arm64 run MUST stay a nightly job. The pinned Dosker, DOSBox-X, game, and V2 and 10.0a toolchain inputs are one encrypted release asset per platform. A repository secret holds the passphrase. The public runner decrypts the inputs to an ephemeral directory and deletes the game after the job.
 - NFR-001: the record run with Dosker MUST take no more than twice the recorded Docker baseline.
 - NFR-005: the tools MUST work on macOS arm64 (QEMU TCG) and Linux x86_64.
 - The image is a compatibility build: the coverage verdict is `unmodeled`, the compare reports a difference, and the tool does not claim a pass.
 - The tools import the standard library and `ctypes` only. Add no Python dependency. A CI helper is stdlib-only.
 - Do not put machine-specific timing numbers in the plan; read them from `work/ci/parity.json`.
-- Large artifacts stay out of git. The CI uses the image-store cache and the runner's game/toolchain inputs.
+- Large artifacts stay out of git. The CI uses the encrypted input asset and the image-store cache. The game and the toolchain never go in an artifact.
 - Pin every dependency version. The Linux `qemu-system-x86` package version is the repository variable `SCREAMER_QEMU_VERSION`; the macOS runner uses Homebrew QEMU. The recorded versions are in `work/ci/parity.json`, `work/ci/macos.json`, and `docs/reference/ci-parity.md`.
-- The nightly cron is `0 3 * * *` in UTC. On `schedule`, only `syntax` and `dosker-macos-nightly` run. `status`, `pipeline`, and `dosker-linux` are gated to push and pull_request; `deploy` stays on push to `master`. The nightly starts no Pages deploy and no Linux runner contention.
-- The image-store cache path is `work/dosker/root`, `work/dosker/setup.json`, and `work/dosker/DOS4GW.EXE`; the key is `dosker-${{ runner.os }}-0.1.5-${{ hashFiles('tools/rebuild/doskerfiles/base.Doskerfile', 'tools/rebuild/doskerfiles/v2.Doskerfile', 'tools/rebuild/doskerfiles/10a.Doskerfile', 'tools/rebuild/doskerfiles/run.Doskerfile') }}`; the restore prefix is `dosker-${{ runner.os }}-0.1.5-`. The key covers the OS, the Dosker version, and the four Doskerfile digests. A change to the base image or the toolchain contents invalidates the image store and needs a manual cache deletion, because the key covers neither. On a cache hit the restored store holds the extender; on a Linux miss the seed step writes it before `prepare`, and the cache saves it.
+- The nightly cron is `0 3 * * *` in UTC. On `schedule`, only `syntax` and `dosker-macos-nightly` run. `status` and `pipeline` are gated to push and pull_request; `deploy` stays on push to `master`; `dosker-linux` runs on push and a same-repository pull_request; the two public jobs skip a fork pull request, because it gets no secret.
+- The image-store cache path is `work/dosker/root`, `work/dosker/setup.json`, and `work/dosker/DOS4GW.EXE`; the key is `dosker-${{ runner.os }}-0.1.5-${{ hashFiles('tools/rebuild/doskerfiles/base.Doskerfile', 'tools/rebuild/doskerfiles/v2.Doskerfile', 'tools/rebuild/doskerfiles/10a.Doskerfile', 'tools/rebuild/doskerfiles/run.Doskerfile') }}`; the restore prefix is `dosker-${{ runner.os }}-0.1.5-`. The key covers the OS, the Dosker version, and the four Doskerfile digests. A change to the base image or the toolchain contents invalidates the image store and needs a manual cache deletion, because the key covers neither. On a cache hit the restored store holds the extender; on a cache miss the decrypt step copies the image store, the setup, and the extender from the asset into `work/dosker`, and the job saves the cache. The bundle always provides it on a cold cache.
 - The parity record is `work/ci/parity.json` with `host`, `command`, `qemu`, `docker_s`, `dosker_s`, `ratio`, and `verdict`; `verdict` is `pass` when `dosker_s <= 2.0 * docker_s`. Only the Linux job writes it.
 - The macOS record is `work/ci/macos.json` with `host`, `dosker`, `qemu`, and `verdict`. `verdict` is the record-run verdict, `pass` or `fail`, and the record holds no ratio. The nightly uploads it as the `dosker-macos` artifact.
 - The image gate accepts only a compare exit 1 with the coverage verdict `unmodeled`. A compare exit 0 or the coverage verdict `identical` is a false pass, and any other compare exit, for example 2, is an error.
@@ -205,3 +205,80 @@
         - Record the macOS host, the Dosker and QEMU version lines, the record command, and the `verdict` from `work/ci/macos.json`. Do not put a macOS ratio in the finding.
         - Do not change the threshold in the text. Record the measured values even when the ratio exceeds 2.0, and state the verdict.
     - **Verify:** `python3 tools/rebuild/docs.py check && rg -n 'Recorded results|Command|docker_s|dosker_s|ratio|verdict|qemu' docs/reference/ci-parity.md docs/explanation/findings.md && rg -n 'macos-arm64' docs/reference/ci-parity.md`
+
+## Revision: public runners with an encrypted input bundle
+
+The owner changed the runner model after the first execution. This section
+supersedes the self-hosted runner parts of Task 4 and Task 5. Tasks R1 to R3
+replace those parts. Task 6 stays and runs after the owner publishes the asset
+and sets the secret. The 10.0a toolchain is inside the encrypted asset.
+
+- **Bundle layout**: `game/STARTH.EXE`, `game/DOS4GW.EXE`, `dosker/root/`
+  (the prepared image store), `dosker/setup.json`, `dosker/DOS4GW.EXE`,
+  `bin/dosker`, `bin/dosbox-x`.
+- **Secret**: `SCREAMER_CI_PASSPHRASE`. The workflow reads it only in the decrypt
+  step through `${{ secrets.SCREAMER_CI_PASSPHRASE }}`. Never print it or write
+  it.
+- **Variables**: `SCREAMER_CI_BUNDLE_URL` and `SCREAMER_CI_BUNDLE_SHA256` for
+  Linux; `SCREAMER_CI_BUNDLE_URL_MACOS` and `SCREAMER_CI_BUNDLE_SHA256_MACOS`
+  for macOS.
+- **Encryption**: `openssl enc -aes-256-cbc -pbkdf2 -salt -iter 200000`; decrypt with `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000`.
+- **Ephemeral inputs**: decrypt to `$RUNNER_TEMP/ci`; copy `dosker/root`,
+  `dosker/setup.json`, and `dosker/DOS4GW.EXE` to `work/dosker`; keep the game
+  in `$RUNNER_TEMP/ci/game`; add `$RUNNER_TEMP/ci/bin` to `PATH`; an
+  `if: always()` step deletes `$RUNNER_TEMP/ci`. The image store stays in
+  `work/dosker` for the cache.
+- **Runners**: `dosker-linux` uses `ubuntu-latest`; `dosker-macos-nightly` uses
+  `macos-14`. `pipeline` stays `[self-hosted, macOS, screamer-artifacts]`.
+- **Gate**: both public jobs run on `push` and a same-repository
+  `pull_request`, `(github.event_name == 'push' ||
+  (github.event_name == 'pull_request' &&
+  github.event.pull_request.head.repo.full_name == github.repository))`; the
+  macOS job also on `github.event_name == 'schedule'`. A fork pull request gets
+  no secret.
+- **Installs**: Linux `sudo apt-get install qemu-system-x86 mtools` with
+  `SCREAMER_QEMU_VERSION` when set; macOS `brew install qemu mtools`. Docker is
+  on `ubuntu-latest`. `dosker` and `dosbox-x` come from the asset.
+- **Record run**: `--data-root work/dosker/root`; `GAME_DIR` comes from the
+  decrypt step; the symlink and `--original` use it.
+
+- [x] **Task R1: Encrypted input helper**
+    - **Implements:** FR-020, NFR-005, SC-005
+    - **Create `tools/ci/seal_ci_inputs.sh`**
+        - Usage: `SCREAMER_CI_PASSPHRASE=... sh tools/ci/seal_ci_inputs.sh --game PATH --data-root PATH --setup PATH --extender PATH --bin PATH --out FILE`.
+        - POSIX `sh` with `set -eu`. Exit 2 when the passphrase is empty, an argument is missing, a required path is absent, or the output directory is absent. Do not print the passphrase or the plaintext.
+        - Build a temporary tree with `game/STARTH.EXE`, `game/DOS4GW.EXE`, `dosker/root/` copied from `--data-root`, `dosker/setup.json` from `--setup`, `dosker/DOS4GW.EXE` from `--extender`, and `bin/` copied from `--bin`. `tar -C "$work/bundle" -czf "$work/inputs.tar.gz" .`.
+        - Encrypt with `openssl enc -aes-256-cbc -pbkdf2 -salt -iter 200000 -in "$work/inputs.tar.gz" -out "$out" -pass env:SCREAMER_CI_PASSPHRASE`.
+        - `trap 'rm -rf "$work"' EXIT`. Print the output path and its SHA-256 (`sha256sum` when present, else `shasum -a 256`).
+    - **Verify:** `sh -n tools/ci/seal_ci_inputs.sh`; a round-trip in a temporary directory with `SCREAMER_CI_PASSPHRASE=test-passphrase` on dummy inputs, then `openssl enc -d` and a content compare; and `SCREAMER_CI_PASSPHRASE= sh tools/ci/seal_ci_inputs.sh ...; test $? -eq 2`.
+    - **Evidence:** the helper prints the encrypted path and the SHA-256.
+
+- [x] **Task R2: Public-runner jobs**
+    - **Implements:** FR-020, NFR-001, NFR-005, SC-001, SC-002, SC-003, SC-005, SC-006
+    - **Modify `.github/workflows/pipeline.yml`**
+        - In the `syntax` job add `sh -n tools/ci/seal_ci_inputs.sh` and keep the two helper `py_compile` entries.
+        - `dosker-linux`: `runs-on: ubuntu-latest`; `if` the push/same-repository-PR gate. Steps: checkout; `actions/setup-python@v7` with `python-version: "3.14"`; decrypt; install QEMU and `mtools`; verify `dosbox-x --version` from `$RUNNER_TEMP/ci/bin`; link the default game path to `$GAME_DIR`; restore the cache; on a cache miss copy the asset's image store/setup/extender to `work/dosker` and run `dosker_setup.py --check --data-root work/dosker/root`; run the Docker baseline and the Dosker run with `check_record_run.sh` and `measure_run_parity.py`; run the free build/run parity; run the image gate; upload the artifacts; an `if: always()` cleanup deletes `$RUNNER_TEMP/ci`.
+        - The decrypt step maps `SCREAMER_CI_PASSPHRASE`, `SCREAMER_CI_BUNDLE_URL`, and `SCREAMER_CI_BUNDLE_SHA256`; it guards the two variables and the secret, downloads the asset, checks the SHA-256, decrypts with `openssl enc -d -aes-256-cbc -pbkdf2 -pass env:SCREAMER_CI_PASSPHRASE`, extracts to `$RUNNER_TEMP/ci`, writes `GAME_DIR=$RUNNER_TEMP/ci/game` to `$GITHUB_ENV`, and prepends `$RUNNER_TEMP/ci/bin` to `$GITHUB_PATH`; a `chmod +x "$RUNNER_TEMP/ci/bin/"*` makes the binaries executable.
+        - The QEMU step uses `SCREAMER_QEMU_VERSION` when set, else installs the package default, and prints `qemu-system-i386 --version`.
+        - `dosker-macos-nightly`: `runs-on: macos-14`; `if: github.event_name == 'schedule'`; the same decrypt (macOS variables), `brew install qemu mtools`, the link, the cache, `dosker_setup.py --check --data-root work/dosker/root`, the record run, `macos.json` with the Dosker and QEMU versions, the upload, and the cleanup.
+        - Remove the self-hosted labels and the `SCREAMER_SELF_HOSTED` gate from the two public jobs. Keep the `pipeline` full-check gate.
+        - Keep the `status` gate and the `deploy` trigger. Keep the image-store cache key and paths.
+    - **Verify:** `ruby -ryaml -e 'YAML.load_file(ARGV[0])' .github/workflows/pipeline.yml`; `rg -n 'ubuntu-latest|macos-14|SCREAMER_CI_PASSPHRASE|SCREAMER_CI_BUNDLE_URL|secrets\\.SCREAMER_CI_PASSPHRASE|self-hosted' .github/workflows/pipeline.yml`; `sh -n tools/ci/seal_ci_inputs.sh`.
+    - **Evidence:** the workflow has the two public runners, the secret, the bundle variables, the decrypt/trap, and the self-hosted full check only.
+
+- [x] **Task R3: CI docs for the encrypted asset**
+    - **Implements:** FR-020, NFR-005
+    - **Modify `docs/reference/ci-parity.md`**: replace the self-hosted runner prerequisites with the public runners, the encrypted asset per platform, the `SCREAMER_CI_PASSPHRASE` secret, the bundle variables, the decrypt/cleanup, the 10.0a and game in the asset, and the fork-PR gate. Keep the sync/async constraints, the cache, the extender, the parity/image-gate/macOS-record rules.
+    - **Modify `docs/explanation/dosker-integration.md`**: FR-020 and the Security And Privacy section state the encrypted asset, the secret, the ephemeral game deletion, the fork-PR skip, and the 10.0a stays out of git and inside the asset.
+    - **Modify `docs/reference/tooling.md`**: add `tools/ci/seal_ci_inputs.sh` and its usage; state the CI inputs.
+    - **Modify `AGENTS.md`**: add the seal helper, the public runners, the secret, the bundle variables, and the project-structure entry.
+    - **Modify `README.md`**: state the public runners and the encrypted asset.
+    - **Modify `docs/explanation/findings.md`**: under the CI times finding, add the public-runner/encrypted-asset model and the 10.0a inside the asset.
+    - **Verify:** `python3 tools/rebuild/docs.py check && sh -n tools/ci/seal_ci_inputs.sh && rg -n 'SCREAMER_CI_PASSPHRASE|SCREAMER_CI_BUNDLE_URL|seal_ci_inputs|ubuntu-latest|macos-14|10.0a' docs/reference/ci-parity.md docs/explanation/dosker-integration.md docs/reference/tooling.md AGENTS.md README.md docs/explanation/findings.md`
+    - **Evidence:** the docs describe the public runners, the encrypted asset, the secret, and the 10.0a inside the asset.
+
+- [ ] **Task R4: Recorded values after the owner run**
+    - **Implements:** SC-001, SC-002, SC-003
+    - **Manual step for the owner:** seal the two assets with Task R1's helper, publish them as release assets, set the `SCREAMER_CI_PASSPHRASE` secret, and set the four bundle variables.
+    - **Then run** the `dosker-linux` job on a push and the `dosker-macos-nightly` job, download the `dosker-parity` and `dosker-macos` artifacts, copy `parity.json` and `macos.json` to `work/ci/`, and apply Task 6.
+    - **Verify:** Task 6's Verify.
