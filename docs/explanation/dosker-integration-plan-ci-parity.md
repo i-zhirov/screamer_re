@@ -279,6 +279,6 @@ and sets the secret. The 10.0a toolchain is inside the encrypted asset.
 
 - [ ] **Task R4: Recorded values after the owner run**
     - **Implements:** SC-001, SC-002, SC-003
-    - **Manual step for the owner:** seal the two assets with Task R1's helper, publish them as release assets, set the `SCREAMER_CI_PASSPHRASE` secret, and set the four bundle variables.
+    - **Manual step for the owner:** run `SCREAMER_CI_PASSPHRASE=... sh tools/ci/publish_ci_inputs.sh --linux-bin PATH --macos-bin PATH`. The script seals both assets, publishes them to the `ci-inputs` release, sets the `SCREAMER_CI_PASSPHRASE` secret, and sets the four bundle variables. `--watch` waits for the pushed run and downloads `dosker-parity`.
     - **Then run** the `dosker-linux` job on a push and the `dosker-macos-nightly` job, download the `dosker-parity` and `dosker-macos` artifacts, copy `parity.json` and `macos.json` to `work/ci/`, and apply Task 6.
     - **Verify:** Task 6's Verify.

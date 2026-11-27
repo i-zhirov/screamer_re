@@ -88,7 +88,8 @@ screamer_re/
 │       └── tooling.md         # tools, commands, host tools, and limits
 ├── tools/
 │   ├── ci/
-│   │   └── seal_ci_inputs.sh  # seal the game, image store, and tools into the encrypted CI asset
+│   │   ├── seal_ci_inputs.sh  # seal the game, image store, and tools into the encrypted CI asset
+│   │   └── publish_ci_inputs.sh # seal, publish, and wire the CI inputs
 │   ├── cross_check.py         # compare four identity facts across three tools
 │   ├── dosboxx_control.py     # drive the DOSBox-X debugger control socket
 │   ├── ghidra/                # Ghidra loader install, decompile, and identity scripts
@@ -179,6 +180,7 @@ python3 tools/rebuild/harness_dos.py build --module free --backend dosker
 python3 -m py_compile tools/le.py tools/inventory.py tools/extract_cd_image.py tools/dosboxx_control.py tools/entry_probe.py tools/gfx_container.py tools/export_assets.py tools/sound_bank.py tools/member_probe.py tools/cross_check.py tools/rebuild/diff_module.py tools/rebuild/oracle.py tools/rebuild/store.py tools/rebuild/schema.py tools/rebuild/image_compare.py tools/rebuild/image_plan.py tools/rebuild/harness.py tools/rebuild/dosker.py tools/rebuild/dosker_setup.py tools/rebuild/measure_run_parity.py tools/rebuild/ci_image_gate.py tools/rebuild/harness_dos.py tools/rebuild/watcom10_setup.py tools/rebuild/run.py tools/rebuild/view.py tools/rebuild/docs.py tools/rebuild/callgraph.py tools/pipeline_check.py
 sh -n tools/rebuild/check_record_run.sh
 sh -n tools/ci/seal_ci_inputs.sh
+sh -n tools/ci/publish_ci_inputs.sh
 python3 tools/le.py info ~/Documents/Screamer.app/Contents/Resources/game/STARTH.EXE
 python3 tools/inventory.py ~/Documents/Screamer.app/Contents/Resources/game
 python3 tools/rebuild/diff_module.py --original ~/Documents/Screamer.app/Contents/Resources/game/STARTH.EXE --original-address 0x300ec --rebuilt work/rebuild/free.exe --rebuilt-map work/rebuild/free.map --rebuilt-symbol free_
@@ -389,7 +391,7 @@ through the store.
   game directory to the decrypted game directory when the two differ, so the
   legacy harness finds the shipped `DOS4GW.EXE`.  The asset holds the game, the
   V2 and 10.0a toolchains, the extender, and the pinned tools; the owner seals
-  it with `tools/ci/seal_ci_inputs.sh`.  A fork pull request gets no secret, so
+  and publishes it with `tools/ci/publish_ci_inputs.sh`.  A fork pull request gets no secret, so
   the Linux job skips it.  The Linux job writes `work/ci/parity.json` with the
   ratio, and the macOS nightly writes `work/ci/macos.json` with the record-run
   verdict and no ratio.

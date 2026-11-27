@@ -62,6 +62,23 @@ artifact.  The 10.0a toolchain is inside the asset.
   `work/rebuild/image_coverage.json`, or `work/ci/macos.json`.  The game and the
   toolchain never go in an artifact.
 
+## Seal and publish
+
+`tools/ci/publish_ci_inputs.sh` automates the owner steps:
+
+```sh
+SCREAMER_CI_PASSPHRASE=... sh tools/ci/publish_ci_inputs.sh \
+  --linux-bin PATH --macos-bin PATH
+```
+
+Each `--linux-bin` and `--macos-bin` directory holds the platform `dosker` and
+`dosbox-x`.  The script seals both assets with `seal_ci_inputs.sh`, creates or
+updates the `ci-inputs` release, sets `SCREAMER_CI_PASSPHRASE`, and sets the
+four bundle variables.  It prints the trigger.  `--dry-run` prints the plan and
+writes nothing.  `--watch` waits for a pushed pipeline run with the current
+`HEAD`, watches it, and downloads the `dosker-parity` artifact to `work/ci`.
+The passphrase is never printed.
+
 ## Runner prerequisites
 
 Both jobs use a public runner.  Python 3.14 comes from `actions/setup-python`.

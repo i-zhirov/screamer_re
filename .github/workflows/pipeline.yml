@@ -45,8 +45,10 @@ jobs:
         run: python3 -m unittest discover -s tools/rebuild/tests
       - name: check the record-run script
         run: sh -n tools/rebuild/check_record_run.sh
-      - name: check the seal helper
-        run: sh -n tools/ci/seal_ci_inputs.sh
+      - name: check the seal and publish helpers
+        run: |
+          sh -n tools/ci/seal_ci_inputs.sh
+          sh -n tools/ci/publish_ci_inputs.sh
 
   status:
     name: status page

@@ -187,8 +187,8 @@ job.  The two Dosker jobs run on the public `ubuntu-latest` and `macos-14`
 runners.  They decrypt one encrypted release asset per platform with the
 `SCREAMER_CI_PASSPHRASE` repository secret, restore the image store with
 `actions/cache@v4`, and link the default game directory to the decrypted game
-directory when the two differ.  Create the asset with
-`tools/ci/seal_ci_inputs.sh`; the asset holds the game, the V2 and 10.0a
+directory when the two differ.  Create and publish the assets with
+`tools/ci/publish_ci_inputs.sh`; the assets hold the game, the V2 and 10.0a
 toolchains, the extender, and the pinned tools.  The Linux job writes
 `work/ci/parity.json`; the nightly writes `work/ci/macos.json`.  The
 [CI parity](docs/reference/ci-parity.md) page lists the runners, the asset, the
