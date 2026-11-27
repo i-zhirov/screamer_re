@@ -8,7 +8,8 @@
 #
 # The plaintext bundle holds game/STARTH.EXE, game/DOS4GW.EXE, the prepared
 # image store as dosker/root/, dosker/setup.json, dosker/DOS4GW.EXE, and the
-# pinned tools as bin/.  The passphrase comes from SCREAMER_CI_PASSPHRASE and
+# pinned tools and their data as bin/.  The passphrase comes from
+# SCREAMER_CI_PASSPHRASE and
 # is never printed.  The helper prints the output path and its SHA-256.
 #
 # The workflow decrypts the asset with the same iteration count:

@@ -119,6 +119,9 @@ jobs:
     # job.  The image store is cached; the game is deleted after the job.
     if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
+    env:
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -148,7 +151,12 @@ jobs:
           chmod +x "$RUNNER_TEMP/ci/bin/"*
           echo "$RUNNER_TEMP/ci/bin" >> "$GITHUB_PATH"
           echo "GAME_DIR=$RUNNER_TEMP/ci/game" >> "$GITHUB_ENV"
-      - name: install qemu and mtools
+      - name: install the DOSBox-X data
+        run: |
+          if [ -d "$RUNNER_TEMP/ci/bin/share/dosbox-x" ]; then
+            sudo ln -sfn "$RUNNER_TEMP/ci/bin/share/dosbox-x" /usr/share/dosbox-x
+          fi
+      - name: install qemu, mtools, and the dosbox-x runtime libs
         env:
           SCREAMER_QEMU_VERSION: ${{ vars.SCREAMER_QEMU_VERSION }}
         run: |
@@ -158,11 +166,15 @@ jobs:
           else
             sudo apt-get install -y qemu-system-x86 mtools
           fi
+          sudo apt-get install -y libfluidsynth3 libslirp0 libsdl2-net-2.0-0 libncursesw6 libsdl2-2.0-0 libfreetype6 libpng16-16 libx11-6 libxrandr2
+          sudo apt-get install -y libasound2t64 || true
           qemu-system-i386 --version
       - name: verify the bundled tools
         run: |
           dosker --version
+          dosker --version | grep -q 0.1.5
           dosbox-x --version
+          dosbox-x --version | grep -q 2026.10.01
       - name: link the default game directory
         run: |
           DEFAULT_DIR="$HOME/Documents/Screamer.app/Contents/Resources/game"
@@ -288,7 +300,9 @@ jobs:
       - name: verify the bundled tools
         run: |
           dosker --version
+          dosker --version | grep -q 0.1.5
           dosbox-x --version
+          dosbox-x --version | grep -q 2026.10.01
           echo "DOSKER_VERSION=$(dosker --version | head -n 1)" >> "$GITHUB_ENV"
           echo "QEMU_VERSION=$(qemu-system-i386 --version | head -n 1)" >> "$GITHUB_ENV"
       - name: link the default game directory

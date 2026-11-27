@@ -8,6 +8,7 @@
 #     [--setup PATH] [--extender PATH] [--dry-run] [--watch]
 #
 # --linux-bin and --macos-bin each hold the platform `dosker` and `dosbox-x`.
+# The Linux directory also holds the DOSBox-X data as `share/dosbox-x`.
 # The script seals the Linux and macOS assets, publishes them to one release,
 # sets the SCREAMER_CI_PASSPHRASE secret and the four bundle variables, and
 # prints the trigger.  --watch waits for a pushed pipeline run and downloads

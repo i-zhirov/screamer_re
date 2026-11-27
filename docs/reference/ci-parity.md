@@ -45,7 +45,7 @@ artifact.  The 10.0a toolchain is inside the asset.
   prints the passphrase and never writes it to a file.
 - **Asset layout**: `game/STARTH.EXE`, `game/DOS4GW.EXE`, `dosker/root/` (the
   prepared image store), `dosker/setup.json`, `dosker/DOS4GW.EXE`, `bin/dosker`,
-  and `bin/dosbox-x`.
+  `bin/dosbox-x`, and `bin/share/dosbox-x` (the DOSBox-X data).
 - **Encryption**: `openssl enc -aes-256-cbc -pbkdf2 -salt -iter 200000`; the
   decrypt uses the same `-iter 200000`.  The owner seals the asset with
   `tools/ci/seal_ci_inputs.sh`.
@@ -56,8 +56,13 @@ artifact.  The 10.0a toolchain is inside the asset.
 - **Game**: the job keeps the game at `$RUNNER_TEMP/ci/game`, writes
   `GAME_DIR` to `$GITHUB_ENV`, and deletes `$RUNNER_TEMP/ci` in an
   `if: always()` step.
-- **Tools**: the job adds `$RUNNER_TEMP/ci/bin` to `PATH` and makes the two
-  binaries executable.
+- **Tools**: the job adds `$RUNNER_TEMP/ci/bin` to `PATH`, makes the two
+  binaries executable, and links `bin/share/dosbox-x` at `/usr/share/dosbox-x`.
+  The Linux job runs DOSBox-X with `SDL_VIDEODRIVER=dummy` and
+  `SDL_AUDIODRIVER=dummy`, because the runner is headless.  It also installs the
+  DOSBox-X runtime libraries: `libfluidsynth3`, `libslirp0`, `libsdl2`,
+  `libsdl2-net`, `libncursesw6`, `libfreetype6`, `libpng16`, `libx11`, and
+  `libxrandr`.
 - **Artifacts**: the workflow uploads only `work/ci/parity.json` and
   `work/rebuild/image_coverage.json`, or `work/ci/macos.json`.  The game and the
   toolchain never go in an artifact.
@@ -72,7 +77,8 @@ SCREAMER_CI_PASSPHRASE=... sh tools/ci/publish_ci_inputs.sh \
 ```
 
 Each `--linux-bin` and `--macos-bin` directory holds the platform `dosker` and
-`dosbox-x`.  The script seals both assets with `seal_ci_inputs.sh`, creates or
+`dosbox-x`.  The Linux directory also holds the DOSBox-X data as
+`share/dosbox-x`.  The script seals both assets with `seal_ci_inputs.sh`, creates or
 updates the `ci-inputs` release, sets `SCREAMER_CI_PASSPHRASE`, and sets the
 four bundle variables.  It prints the trigger.  `--dry-run` prints the plan and
 writes nothing.  `--watch` waits for a pushed pipeline run with the current
@@ -86,7 +92,7 @@ The pinned Dosker and DOSBox-X come from the asset.
 
 | Runner | Prerequisites |
 | --- | --- |
-| `ubuntu-latest` | Docker, passwordless `sudo apt-get`, `openssl`, `curl`, `tar`, `sha256sum`; the job installs `qemu-system-x86` and `mtools` |
+| `ubuntu-latest` | Docker, passwordless `sudo apt-get`, `openssl`, `curl`, `tar`, `sha256sum`; the job installs `qemu-system-x86`, `mtools`, and the DOSBox-X runtime libraries |
 | `macos-14` (arm64) | Homebrew, `openssl`, `curl`, `tar`, `shasum`; the job installs `qemu` and `mtools` with Homebrew |
 
 The Linux job installs `qemu-system-x86` at the repository variable

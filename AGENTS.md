@@ -390,8 +390,11 @@ through the store.
   delete the decrypted game in an `if: always()` step.  Both link the default
   game directory to the decrypted game directory when the two differ, so the
   legacy harness finds the shipped `DOS4GW.EXE`.  The asset holds the game, the
-  V2 and 10.0a toolchains, the extender, and the pinned tools; the owner seals
-  and publishes it with `tools/ci/publish_ci_inputs.sh`.  A fork pull request gets no secret, so
+  V2 and 10.0a toolchains, the extender, and the pinned tools; the Linux asset
+  also holds the DOSBox-X data, and the job links it at `/usr/share/dosbox-x`,
+  installs the DOSBox-X runtime libraries, and sets the SDL dummy video and audio
+  drivers.  The owner seals and publishes the assets with
+  `tools/ci/publish_ci_inputs.sh`.  A fork pull request gets no secret, so
   the Linux job skips it.  The Linux job writes `work/ci/parity.json` with the
   ratio, and the macOS nightly writes `work/ci/macos.json` with the record-run
   verdict and no ratio.
