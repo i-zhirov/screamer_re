@@ -72,13 +72,14 @@ screamer_re/
 ├── .githooks/
 │   └── pre-commit             # update the status page before every commit
 ├── .github/workflows/
-│   └── pipeline.yml           # CI: the syntax gate, the status page, the Pages deploy, and the full check
+│   └── pipeline.yml           # CI: the syntax gate, the status page, the Pages deploy, the full check, and the two Dosker jobs with the image-store cache
 ├── docs/
 │   ├── explanation/
 │   │   ├── dosker-integration.md  # DOSker build and run substrate design
 │   │   ├── findings.md        # evidence-backed observations and open questions
 │   │   └── roadmap.md         # milestones and next steps
 │   └── reference/
+│       ├── ci-parity.md       # the CI jobs, the runners, the cache, and the expected results
 │       ├── distribution.md    # GOG package and installed bundle layout
 │       ├── executables.md     # LE header metadata and runtime facts
 │       ├── file-formats.md    # observed data formats
@@ -105,7 +106,7 @@ screamer_re/
 │   │   ├── store.py           # the function and module record store
 │   │   ├── harness.py         # the pinned container and DOSBox-X harness
 │   │   ├── dosker.py          # the Dosker CLI client
-│   │   ├── dosker_setup.py    # the V2 and 10.0a volumes, the screamer-run:1 image, and the extender
+│   │   ├── dosker_setup.py    # the V2 and 10.0a volumes, the screamer-run:1 image, and the extender reuse
 │   │   ├── doskerfiles/       # the four Doskerfile sources: base, v2, 10a, and run
 │   │   ├── harness_dos.py     # the period Watcom 10.0a build under DOSBox-X or Dosker
 │   │   ├── watcom10_setup.py  # fetch and extract the period Watcom 10.0a toolchain
@@ -115,6 +116,9 @@ screamer_re/
 │   │   ├── image_compare.py   # compare a rebuilt whole image with the original
 │   │   ├── image_plan.py      # the whole-image link plan, build, and coverage
 │   │   ├── link.json          # the module link order and the unmodeled ranges
+│   │   ├── measure_run_parity.py # write the Docker and Dosker parity record
+│   │   ├── ci_image_gate.py   # check the whole-image compare and coverage pair
+│   │   ├── check_record_run.sh # check a record-run log against the known failure
 │   │   ├── schema.py          # validate a record against the contract subset
 │   │   ├── view.py            # render the five status-page views
 │   │   ├── docs.py            # render the program-map tables
@@ -170,7 +174,8 @@ python3 tools/rebuild/harness_dos.py build --module free --backend dosker
 - **Test**: run the syntax gate and the tool checks:
 
 ```sh
-python3 -m py_compile tools/le.py tools/inventory.py tools/extract_cd_image.py tools/dosboxx_control.py tools/entry_probe.py tools/gfx_container.py tools/export_assets.py tools/sound_bank.py tools/member_probe.py tools/cross_check.py tools/rebuild/diff_module.py tools/rebuild/oracle.py tools/rebuild/store.py tools/rebuild/schema.py tools/rebuild/image_compare.py tools/rebuild/image_plan.py tools/rebuild/harness.py tools/rebuild/dosker.py tools/rebuild/dosker_setup.py tools/rebuild/harness_dos.py tools/rebuild/watcom10_setup.py tools/rebuild/run.py tools/rebuild/view.py tools/rebuild/docs.py tools/rebuild/callgraph.py tools/pipeline_check.py
+python3 -m py_compile tools/le.py tools/inventory.py tools/extract_cd_image.py tools/dosboxx_control.py tools/entry_probe.py tools/gfx_container.py tools/export_assets.py tools/sound_bank.py tools/member_probe.py tools/cross_check.py tools/rebuild/diff_module.py tools/rebuild/oracle.py tools/rebuild/store.py tools/rebuild/schema.py tools/rebuild/image_compare.py tools/rebuild/image_plan.py tools/rebuild/harness.py tools/rebuild/dosker.py tools/rebuild/dosker_setup.py tools/rebuild/measure_run_parity.py tools/rebuild/ci_image_gate.py tools/rebuild/harness_dos.py tools/rebuild/watcom10_setup.py tools/rebuild/run.py tools/rebuild/view.py tools/rebuild/docs.py tools/rebuild/callgraph.py tools/pipeline_check.py
+sh -n tools/rebuild/check_record_run.sh
 python3 tools/le.py info ~/Documents/Screamer.app/Contents/Resources/game/STARTH.EXE
 python3 tools/inventory.py ~/Documents/Screamer.app/Contents/Resources/game
 python3 tools/rebuild/diff_module.py --original ~/Documents/Screamer.app/Contents/Resources/game/STARTH.EXE --original-address 0x300ec --rebuilt work/rebuild/free.exe --rebuilt-map work/rebuild/free.map --rebuilt-symbol free_
@@ -242,6 +247,7 @@ open ~/Documents/Screamer.app
       tools/rebuild/store.py tools/rebuild/schema.py
       tools/rebuild/image_compare.py tools/rebuild/image_plan.py tools/rebuild/harness.py
       tools/rebuild/dosker.py tools/rebuild/dosker_setup.py
+      tools/rebuild/measure_run_parity.py tools/rebuild/ci_image_gate.py
       tools/rebuild/harness_dos.py tools/rebuild/watcom10_setup.py
       tools/rebuild/run.py tools/rebuild/view.py tools/rebuild/docs.py
       tools/rebuild/callgraph.py tools/pipeline_check.py` to check the syntax
@@ -371,6 +377,13 @@ through the store.
   runs stage 8.  `--skip-cross` skips stage 8 and the tool preflight.  After
   the whole-image build writes `work/rebuild/STARTH.EXE`, stage 11 adds the
   image check, and the compatibility image fails it.
+- The CI `dosker-linux` job runs the record checks, the free parity, and the
+  image regression on Linux x86_64, and `dosker-macos-nightly` runs the record
+  checks on macOS arm64 at 03:00 UTC.  Both restore the image store.  Both link
+  the default game directory to the game directory when the two differ, so the
+  legacy harness finds the shipped `DOS4GW.EXE`.  The Linux job seeds and reuses
+  the extender, writes `work/ci/parity.json` with the ratio, and the macOS
+  nightly writes `work/ci/macos.json` with the record-run verdict and no ratio.
 - Stage 12 checks the program-map tables and the call graph for drift.  The
   call graph check needs capstone and the original executable.
 - The identity gate has two modes.  The default gate accepts the three
@@ -520,6 +533,8 @@ supply-chain, and maintenance costs.
 - Update `docs/reference/file-formats.md` when a format fact changes.
 - Update `docs/explanation/findings.md` when a finding or an open
   question changes.
+- A CI job, cache-key, repository-variable, or extender change updates
+  `docs/reference/ci-parity.md`.
 - Record the SHA-256 digest of every large artifact.  Do not commit the
   artifact.
 - Commit no secret.  The distribution holds none.

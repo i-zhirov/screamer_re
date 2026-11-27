@@ -390,7 +390,10 @@ _Future Extensions_ list their own requests.
   extracted extender runs the test EXE in the FreeDOS base and prints the 4
   markers.  The DOSBox-X internal DOS uses the same 2.01a; that is why the
   host run passed.
-- **Decision**: the setup extracts the 2.01a from the pinned DOSBox-X.  The
+- **Decision**: the setup extracts the 2.01a from the pinned DOSBox-X, or it
+  reuses a pre-placed extender whose SHA-256 is the pinned value.  The reason
+  is that the extraction pins the macOS DOSBox-X whole-file digest and offset,
+  a Linux DOSBox-X cannot match them, and the extender is OS-independent.  The
   Dosker behavior run copies the 2.01a beside the test EXE.  The default
   Docker backend keeps the DOSBox-X behavior run.
 - **First module**: `run.py run --function 0x300ec --backend dosker
@@ -478,7 +481,7 @@ _Future Extensions_ list their own requests.
 | Component | Responsibility | Depends On |
 | --- | --- | --- |
 | `tools/rebuild/dosker.py` | Hold every call to the `dosker` binary. Parse the result. Map the exit codes. | Python standard library |
-| `tools/rebuild/dosker_setup.py` | Check the pin. Ensure the base. Create the V2 and 10.0a toolchain volumes. Extract the DOS/4G 2.01a. Record the digests. | `dosker.py`, mtools |
+| `tools/rebuild/dosker_setup.py` | Check the pin. Ensure the base. Create the V2 and 10.0a toolchain volumes. Extract the DOS/4G 2.01a from the pinned DOSBox-X or reuse a pre-placed pinned extender. Record the digests. | `dosker.py`, mtools |
 | `screamer-watcom-v2-tools` | The 256 MiB volume with the V2 tree at `D:\WATCOM`. | Dosker |
 | `screamer-run:1` | The FreeDOS base plus the DOS/4G 2.01a extender. The setup builds it. | Dosker |
 | `screamer-image:1` | The whole-image build environment. A later step. | Dosker |
@@ -678,8 +681,9 @@ records `E:`, but the guest sees `D:` (RD-004).
 
 The build container is the `freedos:1.3` base with the volume on `D:`. The
 build copies the sources and the batch into `C:\WORK` and runs `BUILD.BAT`.
-The behavior run uses the DOS/4G 2.01a extender that the setup extracts from
-the pinned DOSBox-X.  The 2.01a accepts the V2 test stub in the FreeDOS base;
+The behavior run uses the DOS/4G 2.01a extender, which the setup extracts from
+the pinned DOSBox-X or reuses from a pre-placed extender.  The 2.01a accepts
+the V2 test stub in the FreeDOS base;
 the shipped 1.95 and the V2 1.97 reject it with DOS/4GW error 1012 (RD-005).
 The default Docker backend keeps the DOSBox-X behavior run.
 
@@ -747,12 +751,17 @@ Rules:
 ### `tools/rebuild/dosker_setup.py`
 
 - **Purpose**: Prepare the base, the two toolchain volumes, and the DOS/4G
-  2.01a extender once and record their identity.
+  2.01a extender once and record their identity. The setup extracts the
+  extender from the pinned DOSBox-X, or it reuses a pre-placed extender whose
+  SHA-256 is the pinned value.
 - **Interface**:
   - `dosker_setup.py [--dosker PATH] [--data-root PATH] [--toolchain PATH]
     [--toolchain10 PATH] [--check]`
   - `--check` verifies the pin, the four Doskerfile sources, the volumes, the
     run image, the extender, and the pool. The 8.3 check runs during prepare.
+  - `--extender` is the reuse input and the output path. A present file with
+    the pinned digest skips the DOSBox-X extraction. A missing DOSBox-X is an
+    error only when no pre-placed extender matches.
   - Without `--check`, the tool creates a missing volume, copies a missing
     toolchain, and leaves a present volume alone.
 - **Output**: `work/dosker/setup.json` with the base, the V2 volume, the
@@ -785,6 +794,9 @@ Rules:
 | Run result | module record `result` | `backend`, `image`, `image_digest`, `engine`, `agent_version`, `exit_code`, `duration_s`, `output_sha256`, `extender_digest` |
 | Link plan | `tools/rebuild/link.json` | `version`, `toolchain`, `engine`, `link_options[]`, `runtime_libs[]`, `order[]`, `unmodeled[]` |
 | Coverage report | `work/rebuild/image_coverage.json` | `total_bytes`, `code_linked`, `code_gap`, `data_gap`, `regions[]`, `verdict` |
+
+The setup record field `dosbox_x` is `null` when the setup reuses a
+pre-placed extender.
 
 The store stays the only writer of records. The new files are generated
 output, and they stay out of git.
@@ -937,7 +949,7 @@ The compatibility rules are:
 | A future V2 package moves the static data. | The test-EXE bytes differ. | Gate on the identity verdict. The oracle masks the link-time addresses. See RD-001. |
 | A future toolchain input has a long name. | The image build fails. | The setup enumerates the names and fails early. The current inputs pass. See RD-002. |
 | The toolchain exceeds the base image. | The `RUN` fails with no space. | Use the toolchain volume. See RD-004. |
-| The FreeDOS base rejects the V2 DOS/4GW stub. | The behavior run fails. | The setup extracts the DOS/4G 2.01a from the pinned DOSBox-X; the 2.01a accepts the stub. See RD-005. |
+| The FreeDOS base rejects the V2 DOS/4GW stub. | The behavior run fails. | The setup extracts the DOS/4G 2.01a from the pinned DOSBox-X or reuses a pre-placed pinned extender; the 2.01a accepts the stub. See RD-005. |
 | QEMU TCG boot time slows the record run. | Long CI runs. | Run records in parallel, with one container per build and behavior check. The behavior run boots once per container, as the Docker baseline does. Measure. Use a snapshot later. |
 | Dosker 0.1.5 is young. | A bug blocks the build. | Pin the release. Keep the change small. File the fix in Dosker. |
 | The whole image has no data model. | The gate cannot pass. | Report coverage. Do not claim a pass. |

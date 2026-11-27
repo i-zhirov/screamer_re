@@ -152,7 +152,7 @@
         - The `syntax` job gains the two `py_compile` entries and the `sh -n` step. The `status` and `pipeline` jobs gain the event gates, and their steps are unchanged. `deploy` keeps its push-to-`master` condition.
     - **Verify:** `sh -n tools/rebuild/check_record_run.sh && sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/ok.txt 1 && ! sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/unexpected.txt 1 && ! sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/unchanged.txt 0 && ! sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/bad-code.txt 2 && rg -n 'dosker-linux|dosker-macos-nightly|schedule:|actions/cache@v4|DOSKER_RELEASE_URL|DOSKER_RELEASE_SHA256|SCREAMER_QEMU_VERSION|SCREAMER_EXTENDER_URL|SCREAMER_EXTENDER_SHA256|hashFiles|macos.json|dosbox-x|DEFAULT_DIR' .github/workflows/pipeline.yml && rg -n 'measure_run_parity.py|ci_image_gate.py|check_record_run.sh' .github/workflows/pipeline.yml && python3 -m py_compile tools/rebuild/measure_run_parity.py tools/rebuild/ci_image_gate.py`. The first CI run is the acceptance observation for the workflow.
 
-- [ ] **Task 5: CI reference and project docs**
+- [x] **Task 5: CI reference and project docs**
     - **Implements:** FR-020, NFR-005, SC-001, SC-002, SC-003, SC-005, SC-006
     - **Create `docs/reference/ci-parity.md`**
         - Name the two jobs and their runners, the `0 3 * * *` schedule, the cache paths, the key, the restore prefix, and the repository variables from the manual prerequisites; name DOSBox-X 2026.10.01 as a runner prerequisite on both jobs, which the Linux job verifies and the macOS job uses for the extraction.

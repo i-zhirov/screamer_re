@@ -20423,3 +20423,54 @@ temporary `-od` recipe.
   test_harness.py -k removes_the_container`.
 - Decision: use the unit-level proof.  Do not add a live-only check and
   do not add a `DoskerClient.containers` method.
+
+## The CI records the Docker and Dosker times
+
+- Observation: the `dosker-linux` job measures the Docker baseline and the
+  Dosker record run with the shell `date +%s`.  It passes each log and exit
+  code to `check_record_run.sh`, then writes `work/ci/parity.json` with
+  `measure_run_parity.py`.
+- Observation: the record holds `host`, `command`, `qemu`, `docker_s`,
+  `dosker_s`, `ratio`, and `verdict`.  `verdict` is `pass` when
+  `dosker_s <= 2.0 * docker_s`.
+- Observation: the Linux host is `linux-x86_64`.  The two commands are
+  `python3 tools/rebuild/run.py run --all --skip-unchanged --backend legacy
+  --original "$GAME_DIR/STARTH.EXE"` and the same command with `--backend
+  dosker`.
+- Unknown: the first `dosker-linux` run has not happened, so this finding
+  holds no measured time.  The measured values come from
+  `work/ci/parity.json` and the `dosker-parity` artifact.
+- Decision: record the method only.  Do not put a value from another host in
+  this finding.
+- Open question: none.
+
+## The CI seeds the DOS/4G 2.01a extender on Linux
+
+- Observation: `extract_extender` pins the macOS DOSBox-X whole-file SHA-256
+  and reads the macOS offset.  A Linux DOSBox-X cannot match them.  The
+  extender is OS-independent: 353,668 bytes, SHA-256
+  `87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919`.
+- Observation: on a Linux cache miss the workflow downloads the file from
+  `SCREAMER_EXTENDER_URL`, verifies `SCREAMER_EXTENDER_SHA256`, and `prepare`
+  reuses `work/dosker/DOS4GW.EXE`.  The setup record field `dosbox_x` is
+  `null` on reuse.
+- Inference: the Linux extender setup needs no DOSBox-X.  The record run and
+  the legacy baseline still need the runner's DOSBox-X 2026.10.01.
+- Evidence: `python3 -m unittest discover -s tools/rebuild/tests -p
+  'test_dosker_setup.py'` and `python3 tools/rebuild/dosker_setup.py --check`.
+- Open question: none.
+
+## The CI links the default game directory
+
+- Observation: `harness.py` reads the shipped `DOS4GW.EXE` from
+  `store.DEFAULT_ORIGINAL.parent`, which is
+  `$HOME/Documents/Screamer.app/Contents/Resources/game`.
+- Observation: the Linux job has the game directory at `SCREAMER_GAME_DIR`.
+  The macOS job falls back to the default path.  Both jobs link the default
+  path to the game directory when the two differ, before the Docker baseline
+  and the legacy free run.
+- Inference: the legacy harness finds the shipped `DOS4GW.EXE` on both
+  runners without a copy.
+- Evidence: `rg -n 'DEFAULT_ORIGINAL|DOS4GW' tools/rebuild/harness.py
+  tools/rebuild/store.py`.
+- Open question: none.

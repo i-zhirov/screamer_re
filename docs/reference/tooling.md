@@ -15,6 +15,9 @@
 | `tools/export_assets.py` | export the graphics assets as PNG files |
 | `tools/sound_bank.py` | decode the sound formats: the banks, the samples, and the songs |
 | `tools/member_probe.py` | hook the container member open and report the member names |
+| `tools/rebuild/measure_run_parity.py` | write the Docker and Dosker parity record; exits 0 for a pass, 1 for a ratio above the limit, 2 for a bad input |
+| `tools/rebuild/ci_image_gate.py` | check the whole-image compare and coverage pair; exits 0 for the known gap, 1 for a false pass or an error |
+| `tools/rebuild/check_record_run.sh` | check a record-run log against the known failure; exits 0 for an acceptable run, 1 for an unacceptable run, 2 for a usage error |
 | `tools/ghidra/install_loader.sh` | install or check the LX/LE loader in Ghidra |
 | `tools/ghidra/identity.sh` | run the Ghidra identity script or check the Ghidra setup |
 | `tools/ghidra/LeIdentity.java` | the Ghidra headless identity script |
@@ -341,9 +344,10 @@ The fingerprint inputs are the four Doskerfile digests, the setup digests
 the pinned version `dosker.PINNED_VERSION`, and the linker map with its
 `Created on:` line normalized.
 
-The `--backend dosker` behavior run uses the DOS/4G 2.01a extender, which
-`dosker_setup.py` extracts from the pinned DOSBox-X at `0x7cfc67` (353,668
-bytes, SHA-256 `87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919`).
+The `--backend dosker` behavior run uses the DOS/4G 2.01a extender.  The
+setup extracts it from the pinned DOSBox-X at `0x7cfc67`, or reuses a
+pre-placed file whose SHA-256 is the pinned value (353,668 bytes, SHA-256
+`87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919`).
 The setup also builds the `screamer-run:1` image with the extender.  The run
 copies the 2.01a extender to `C:\DOS4GW.EXE` beside the module EXE, so the
 run does not depend on the image tree projection.
@@ -795,7 +799,10 @@ coverage verdict is `unmodeled`, the report names the code and data gaps, and
 the tool does not claim a pass.  Stage 11 prints the same report when the
 rebuilt image and the link plan exist; the report adds no check, so the
 pipeline count does not change.  The image check itself runs when the rebuilt
-image exists and fails for the compatibility image.
+image exists and fails for the compatibility image.  The CI runs the image plan
+seed, build, and coverage as a regression.  The `ci_image_gate.py` gate fails
+on a false pass and reports the `unmodeled` gap; it accepts only a compare exit
+1 with the coverage verdict `unmodeled`.
 
 `memory_runtime.c` and `memory_runtime.asm` hold the first run-time cluster: the
 heap and memory helpers that the rebuilt modules call (`heap_alloc`, `heap_free`,
@@ -1234,7 +1241,8 @@ preflight, so the run reports 300 checks.  `--skip-runtime` skips stages 5, 6,
 report 285 checks and take about 16 seconds.  The whole-image check is a skip
 until `--rebuilt-image` exists, so it does not change these counts; after
 `image_plan.py build` writes the default `work/rebuild/STARTH.EXE`, the check
-runs and fails for the compatibility image.
+runs and fails for the compatibility image.  The two Dosker jobs do not change
+the full-check counts in `AGENTS.md`.
 
 The checks and the status page run in these places:
 
@@ -1253,6 +1261,32 @@ The checks and the status page run in these places:
   game and DOSBox-X.  Register the runner with the labels `macOS` and
   `screamer-artifacts`, and set the repository variable `SCREAMER_SELF_HOSTED`
   to `true` to enable the job.
+- The CI `dosker-linux` job runs on a self-hosted Linux x86_64 runner with the
+  labels `linux` and `screamer-artifacts`.  It installs the pinned Dosker and
+  QEMU, seeds `work/dosker/DOS4GW.EXE` from the repository variable
+  `SCREAMER_EXTENDER_URL` on a cache miss, restores the image store with
+  `actions/cache@v4` over `work/dosker/root`, `work/dosker/setup.json`, and
+  `work/dosker/DOS4GW.EXE`, and runs the record checks, the free parity, and
+  the whole-image regression.  The cache key is
+  `dosker-${{ runner.os }}-0.1.5-` plus the digests of the four Doskerfile
+  sources, and the restore prefix is `dosker-${{ runner.os }}-0.1.5-`.
+- The CI `dosker-macos-nightly` job runs on the macOS arm64 runner at 03:00 UTC
+  and runs the record checks.  It restores the same image store.
+- Both jobs link `$HOME/Documents/Screamer.app/Contents/Resources/game` to the
+  game directory when the two differ, because `harness.py` reads the shipped
+  `DOS4GW.EXE` from `store.DEFAULT_ORIGINAL.parent`.  The Linux job requires
+  DOSBox-X 2026.10.01 on the runner and verifies it with `dosbox-x --version`;
+  the extender setup does not need it.  The repository variables hold the
+  release, the toolchains, the game directory, and the extender.  See
+  [CI parity](ci-parity.md).
+
+The Linux runner installs `qemu-system-x86` at the repository variable
+`SCREAMER_QEMU_VERSION` and uses `curl`, `tar`, and `sha256sum`.  The macOS
+runner uses Homebrew QEMU.  Both verify `qemu-system-i386 --version`.  The
+recorded Linux QEMU version is in `work/ci/parity.json` and
+[`ci-parity.md`](ci-parity.md).  The Linux runner provides DOSBox-X 2026.10.01
+and the job verifies `dosbox-x --version`; the Docker baseline and the legacy
+free run need it.
 
 The `dosbox-debugger` agent skill carries the generic workflow: the
 connection direction, the terminal requirement, the command list, and the
