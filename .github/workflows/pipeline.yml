@@ -174,7 +174,7 @@ jobs:
           dosker --version
           dosker --version | grep -q 0.1.5
           dosbox-x --version || true
-          dosbox-x --version | grep -q 2026.10.01
+          dosbox-x --version 2>&1 | grep -q 2026.10.01
       - name: link the default game directory
         run: |
           DEFAULT_DIR="$HOME/Documents/Screamer.app/Contents/Resources/game"
