@@ -173,7 +173,7 @@ jobs:
         run: |
           dosker --version
           dosker --version | grep -q 0.1.5
-          dosbox-x --version
+          dosbox-x --version || true
           dosbox-x --version | grep -q 2026.10.01
       - name: link the default game directory
         run: |
