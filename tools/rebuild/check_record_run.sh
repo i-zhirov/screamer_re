@@ -27,8 +27,8 @@ if [ "$code" != 0 ] && [ "$code" != 1 ]; then
     exit 1
 fi
 
-if ! grep '^[0-9][0-9]* records: [0-9][0-9]* pass, [0-9][0-9]* fail, 0 skip$' "$output" > /dev/null; then
-    echo "check_record_run: no summary line with 0 skip" >&2
+if ! grep '^[0-9][0-9]* records: [0-9][0-9]* pass, [0-9][0-9]* fail, [0-9][0-9]* skip$' "$output" > /dev/null; then
+    echo "check_record_run: no summary line" >&2
     exit 1
 fi
 

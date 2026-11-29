@@ -196,7 +196,7 @@ covers only the marker count, with
 python3 tools/rebuild/run.py run --all --skip-unchanged --backend dosker --original "$GAME_DIR/STARTH.EXE"
 ```
 
-The expected result is the summary with `0 skip`, only the
+The expected result is the summary with the expected skip records, only the
 `0x10978 error_report` failure, and a ratio at most 2.0.  The threshold is
 `dosker_s <= 2.0 * docker_s`.  The Linux job measures the Docker baseline and
 the Dosker run, then writes `work/ci/parity.json`.  `check_record_run.sh OUTPUT

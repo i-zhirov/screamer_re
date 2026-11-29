@@ -214,12 +214,22 @@ jobs:
         run: |
           QEMU_VERSION=$(qemu-system-i386 --version | head -n 1)
           rm -rf work/rebuild
+          for recipe in tools/rebuild/modules/*.json; do
+            name=${recipe##*/}
+            name=${name%.json}
+            python3 tools/rebuild/harness.py build --module "$name" --backend legacy
+          done
           start=$(date +%s)
           code=0
           python3 tools/rebuild/run.py run --all --skip-unchanged --backend legacy --original "$GAME_DIR/STARTH.EXE" > "$RUNNER_TEMP/docker.txt" 2>&1 || code=$?
           DOCKER_SECONDS=$(( $(date +%s) - start ))
           sh tools/rebuild/check_record_run.sh "$RUNNER_TEMP/docker.txt" "$code"
           rm -rf work/rebuild
+          for recipe in tools/rebuild/modules/*.json; do
+            name=${recipe##*/}
+            name=${name%.json}
+            python3 tools/rebuild/harness.py build --module "$name" --backend dosker
+          done
           start=$(date +%s)
           code=0
           python3 tools/rebuild/run.py run --all --skip-unchanged --backend dosker --original "$GAME_DIR/STARTH.EXE" > "$RUNNER_TEMP/dosker.txt" 2>&1 || code=$?
