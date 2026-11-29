@@ -66,8 +66,10 @@ artifact.  The 10.0a toolchain is inside the asset.
   `libsdl2-net`, `libncursesw6`, `libfreetype6`, `libpng16`, `libx11`, and
   `libxrandr`.
 - **Artifacts**: the workflow uploads only `work/ci/parity.json` and
-  `work/rebuild/image_coverage.json`, or `work/ci/macos.json`.  The game and the
-  toolchain never go in an artifact.
+  `work/rebuild/image_coverage.json`, or `work/ci/macos.json`.  It also uploads
+  the `docker.txt` and `dosker.txt` run logs when the measure step fails, so a
+  rejected run is diagnosable.  The game and the toolchain never go in an
+  artifact.
 
 ## Seal and publish
 

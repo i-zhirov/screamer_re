@@ -256,6 +256,8 @@ jobs:
           path: |
             work/ci/parity.json
             work/rebuild/image_coverage.json
+            ${{ runner.temp }}/docker.txt
+            ${{ runner.temp }}/dosker.txt
           if-no-files-found: warn
       - name: delete the decrypted inputs
         if: always()
