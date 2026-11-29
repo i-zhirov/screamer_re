@@ -214,7 +214,7 @@ jobs:
         run: |
           QEMU_VERSION=$(qemu-system-i386 --version | head -n 1)
           rm -rf work/rebuild
-          modules=$(python3 -c 'import glob, json; print("\n".join(sorted({d["module"] for f in glob.glob("tools/rebuild/functions/*.json") for d in [json.load(open(f))] if d.get("module") and d.get("checks")}))')
+          modules=$(python3 -c 'import glob, json; mods = {d["module"] for f in glob.glob("tools/rebuild/functions/*.json") for d in [json.load(open(f))] if d.get("module") and d.get("checks")}; print("\n".join(sorted(mods)))')
           for name in $modules; do
             python3 tools/rebuild/harness.py build --module "$name" --backend legacy
           done
