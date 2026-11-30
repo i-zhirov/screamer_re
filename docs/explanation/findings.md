@@ -20497,3 +20497,28 @@ temporary `-od` recipe.
   passphrase `test-passphrase`; `rg -n 'SCREAMER_CI_PASSPHRASE|SCREAMER_CI_BUNDLE_URL|ubuntu-latest|macos-14' .github/workflows/pipeline.yml`.
 - Open question: none.  The owner approved the encrypted-asset model and the
   10.0a tree inside the asset on 2026-11-27.
+
+## The Linux CI identity check fails without capstone, not because of the build
+
+- Observation: the `dosker-linux` build step builds `game_main` with exit 0 and
+  writes `work/rebuild/game_main.map`.  The map holds
+  `0001:00000000  game_main_` and `0001:000002b8  main_`.
+- Observation: the same run reports `[2/948] 0x10020 main: FAIL (instructions
+  0/0, bytes 0/0)`.  The identity section of the record log holds
+  `error: capstone library not found` and no diff output.
+- Inference: `run_identity` calls `diff_module.py`, which loads `le.py`.
+  `le.py._load_capstone` searches `ctypes.util.find_library("capstone")` and the
+  Homebrew paths.  The Linux job installs the DOSBox-X runtime but no capstone
+  library, so the diff tool exits before it reads the map.  The `0/0` counts are
+  the empty parse of a failed diff, not a missing rebuilt function.
+- Observation: the behavior check of the same run fails with
+  `error: the output lacks '0'`, `'1'`, `'2'`, `'3'`, and `'D'`.  That is a
+  separate DOSBox-X screen-output mismatch.
+- Evidence: run `46443402466`, artifact `dosker-parity`,
+  `work/rebuild/game_main.map` line 46, and the run log
+  `work/rebuild/logs/run-20261130-154751.log` lines 2-15.  Commands:
+  `gh run download 46443402466 --repo i-zhirov/screamer_re -n dosker-parity`;
+  `grep -n -E 'game_main_|main_' work/rebuild/game_main.map`;
+  `sed -n '1,20p' work/rebuild/logs/run-20261130-154751.log`.
+- Open question: the Linux job must install the pinned capstone 5.0.9 shared
+  library so `diff_module.py` can load it.  The behavior mismatch stays open.
