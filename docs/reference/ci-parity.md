@@ -67,8 +67,9 @@ artifact.  The 10.0a toolchain is inside the asset.
   `libxrandr`.
 - **Artifacts**: the workflow uploads only `work/ci/parity.json` and
   `work/rebuild/image_coverage.json`, or `work/ci/macos.json`.  It also uploads
-  the `docker.txt` and `dosker.txt` run logs when the measure step fails, so a
-  rejected run is diagnosable.  The game and the toolchain never go in an
+  the `docker.txt` and `dosker.txt` run logs, the `run-*.log` record log, and
+  `work/rebuild/game_main.map` when the measure step fails, so a rejected run is
+  diagnosable.  The game and the toolchain never go in an
   artifact.
 
 ## Seal and publish

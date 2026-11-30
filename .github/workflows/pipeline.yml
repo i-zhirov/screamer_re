@@ -263,6 +263,8 @@ jobs:
           path: |
             work/ci/parity.json
             work/rebuild/image_coverage.json
+            work/rebuild/logs/run-*.log
+            work/rebuild/game_main.map
             ${{ runner.temp }}/docker.txt
             ${{ runner.temp }}/dosker.txt
           if-no-files-found: warn
