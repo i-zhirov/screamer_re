@@ -20520,5 +20520,21 @@ temporary `-od` recipe.
   `gh run download 46443402466 --repo i-zhirov/screamer_re -n dosker-parity`;
   `grep -n -E 'game_main_|main_' work/rebuild/game_main.map`;
   `sed -n '1,20p' work/rebuild/logs/run-20261130-154751.log`.
-- Open question: the Linux job must install the pinned capstone 5.0.9 shared
-  library so `diff_module.py` can load it.  The behavior mismatch stays open.
+- Observation: the workflow now builds capstone 5.0.9 from the pinned source
+  tarball and installs it in `/usr/local/lib`.  Run `46503754512` loads it.  The
+  identity section holds a verdict, the summary is `948 records: 2 pass, 250
+  fail, 696 skip`, and `0x10020` reports `instructions 21/55, bytes 20/189`.
+  The two passes are `exit_flush` and `dpmi_int31_entry`.
+- Observation: the measure step still fails because `check_record_run.sh`
+  rejects every failure line except `error_report`.  The parity baseline has
+  250 expected identity failures, so the step stops before the Dosker run and
+  writes no `parity.json`.
+- Inference: the parity gate must accept the expected identity failures.  The
+  strict gate belongs to the full verification run.
+- Evidence: run `46503754512`, the `✓ install capstone 5.0.9` step, the
+  `docker.txt` line 2 and summary line 949, and the record log
+  `run-20261130-211139.log`.  Commands:
+  `gh run download 46503754512 --repo i-zhirov/screamer_re -n dosker-parity`;
+  `grep -n '0x10020' docker.txt`; `grep -n 'records:' docker.txt`.
+- Open question: the behavior-output mismatch (`the output lacks '0'`) stays
+  open.
