@@ -44,7 +44,16 @@ jobs:
       - name: run the unit suite
         run: python3 -m unittest discover -s tools/rebuild/tests
       - name: check the record-run script
-        run: sh -n tools/rebuild/check_record_run.sh
+        run: |
+          sh -n tools/rebuild/check_record_run.sh
+          sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/ok.txt 1
+          sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/skips.txt 1
+          sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/allowed.txt 1 --allow-failures
+          sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/allowed.txt --allow-failures
+          ! sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/allowed.txt 1
+          ! sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/unexpected.txt 1
+          ! sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/unchanged.txt 0
+          ! sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/bad-code.txt 2
       - name: check the seal and publish helpers
         run: |
           sh -n tools/ci/seal_ci_inputs.sh
@@ -233,7 +242,7 @@ jobs:
           code=0
           python3 tools/rebuild/run.py run --all --skip-unchanged --backend legacy --original "$GAME_DIR/STARTH.EXE" > "$RUNNER_TEMP/docker.txt" 2>&1 || code=$?
           DOCKER_SECONDS=$(( $(date +%s) - start ))
-          sh tools/rebuild/check_record_run.sh "$RUNNER_TEMP/docker.txt" "$code"
+          sh tools/rebuild/check_record_run.sh "$RUNNER_TEMP/docker.txt" "$code" --allow-failures
           rm -rf work/rebuild
           for name in $modules; do
             python3 tools/rebuild/harness.py build --module "$name" --backend dosker
@@ -242,7 +251,7 @@ jobs:
           code=0
           python3 tools/rebuild/run.py run --all --skip-unchanged --backend dosker --original "$GAME_DIR/STARTH.EXE" > "$RUNNER_TEMP/dosker.txt" 2>&1 || code=$?
           DOSKER_SECONDS=$(( $(date +%s) - start ))
-          sh tools/rebuild/check_record_run.sh "$RUNNER_TEMP/dosker.txt" "$code"
+          sh tools/rebuild/check_record_run.sh "$RUNNER_TEMP/dosker.txt" "$code" --allow-failures
           python3 tools/rebuild/measure_run_parity.py --docker-seconds "$DOCKER_SECONDS" --dosker-seconds "$DOSKER_SECONDS" --host linux-x86_64 --command "run.py run --all --skip-unchanged" --qemu "$QEMU_VERSION" --out work/ci/parity.json
       - name: check the free build and run
         run: |

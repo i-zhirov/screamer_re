@@ -1,0 +1,3 @@
+[1/2] 0x10978 error_report: FAIL (error: the output lacks 'D')
+[2/2] 0x10020 main: FAIL (instructions 21/55, bytes 20/189)
+2 records: 0 pass, 2 fail, 0 skip
