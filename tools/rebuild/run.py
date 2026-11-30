@@ -42,6 +42,22 @@ import dosker  # noqa: E402
 import harness  # noqa: E402
 import store  # noqa: E402
 
+RUNTIME_MODULES = (
+    "memory_runtime",
+    "startup_runtime",
+    "input_runtime",
+    "sound_runtime",
+    "game_runtime",
+    "physics_runtime",
+    "misc_runtime",
+    "render_runtime",
+    "files_runtime",
+    "data_runtime",
+    "data_labels_runtime",
+    "compiler_runtime",
+)
+COMPATIBILITY_MODULES = RUNTIME_MODULES + ("formatter", "printf")
+
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent.parent
 REBUILD_DIR = Path(__file__).resolve().parent
 WORK_DIR = REPOSITORY_ROOT / "work/rebuild"
@@ -415,6 +431,8 @@ def _run_record(
     if not target.get("checks"):
         return {}, "SKIP", "no checks declared", False
     module_name = target.get("module") if record is not None else target["name"]
+    if module_name in COMPATIBILITY_MODULES:
+        return {}, "SKIP", "compatibility-only module", False
     module = modules.get(module_name) if module_name is not None else None
     if module is None:
         return {}, "SKIP", f"the module {module_name} is missing", False

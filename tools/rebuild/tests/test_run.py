@@ -898,6 +898,21 @@ class RunTestCase(unittest.TestCase):
             f"verdict: {verdict}\n"
         )
 
+    def test_compatibility_module_is_skipped(self) -> None:
+        record = {
+            "address": "0x1",
+            "name": "formatter",
+            "module": "formatter",
+            "checks": ["identity"],
+        }
+        checks, verdict, detail, write = run._run_record(
+            record, None, {}, mock.Mock(), []
+        )
+        self.assertEqual(checks, {})
+        self.assertEqual(verdict, "SKIP")
+        self.assertIn("compatibility", detail)
+        self.assertFalse(write)
+
     def test_strict_identity_rejects_a_reordered_sequence(self) -> None:
         reordered = "the modules hold the same instructions in a different order"
         completed = subprocess.CompletedProcess(
