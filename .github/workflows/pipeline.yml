@@ -169,6 +169,17 @@ jobs:
           sudo apt-get install -y libfluidsynth3 libslirp0 libsdl2-net-2.0-0 libncursesw6 libsdl2-2.0-0 libfreetype6 libpng16-16 libx11-6 libxrandr2
           sudo apt-get install -y libasound2t64 || true
           qemu-system-i386 --version
+      - name: install capstone 5.0.9
+        run: |
+          set -e
+          curl -fsSL -o "$RUNNER_TEMP/capstone-5.0.9.tar.gz" \
+            https://github.com/capstone-engine/capstone/archive/refs/tags/5.0.9.tar.gz
+          echo "0619da31af08152600af95c481527ef6d756c0a8404fca7544a4fdf6dfc2c0f9  $RUNNER_TEMP/capstone-5.0.9.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/capstone-5.0.9.tar.gz" -C "$RUNNER_TEMP"
+          make -C "$RUNNER_TEMP/capstone-5.0.9" CAPSTONE_ARCHS=x86 -j"$(nproc)"
+          sudo make -C "$RUNNER_TEMP/capstone-5.0.9" CAPSTONE_ARCHS=x86 install
+          sudo ldconfig
+          python3 -c 'import ctypes.util; lib = ctypes.util.find_library("capstone"); print(lib); raise SystemExit(0 if lib else 1)'
       - name: verify the bundled tools
         run: |
           dosker --version

@@ -64,7 +64,10 @@ artifact.  The 10.0a toolchain is inside the asset.
   `SDL_AUDIODRIVER=dummy`, because the runner is headless.  It also installs the
   DOSBox-X runtime libraries: `libfluidsynth3`, `libslirp0`, `libsdl2`,
   `libsdl2-net`, `libncursesw6`, `libfreetype6`, `libpng16`, `libx11`, and
-  `libxrandr`.
+  `libxrandr`.  It builds the pinned capstone 5.0.9 shared library from the
+  release source tarball, checks the tarball SHA-256, installs it in
+  `/usr/local/lib`, and runs `ldconfig`, because `le.py` loads capstone through
+  `ctypes` for the identity check.
 - **Artifacts**: the workflow uploads only `work/ci/parity.json` and
   `work/rebuild/image_coverage.json`, or `work/ci/macos.json`.  It also uploads
   the `docker.txt` and `dosker.txt` run logs, the `run-*.log` record log, and
@@ -97,7 +100,7 @@ The pinned Dosker comes from the asset.  The Linux asset also holds DOSBox-X.
 
 | Runner | Prerequisites |
 | --- | --- |
-| `ubuntu-latest` | Docker, passwordless `sudo apt-get`, `openssl`, `curl`, `tar`, `sha256sum`; the job installs `qemu-system-x86`, `mtools`, and the DOSBox-X runtime libraries |
+| `ubuntu-latest` | Docker, passwordless `sudo apt-get`, `openssl`, `curl`, `tar`, `sha256sum`, `make`, a C compiler; the job installs `qemu-system-x86`, `mtools`, the DOSBox-X runtime libraries, and capstone 5.0.9 |
 | `macos-14` (arm64) | Homebrew, `openssl`, `curl`, `tar`, `shasum`; the job installs `qemu` and `mtools` with Homebrew |
 
 The Linux job installs `qemu-system-x86` at the repository variable
