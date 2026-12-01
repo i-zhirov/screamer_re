@@ -194,7 +194,7 @@
         - Add the heading `## The CI links the default game directory`. Record that `harness.py` reads the shipped `DOS4GW.EXE` from `store.DEFAULT_ORIGINAL.parent`, that the Linux job has the game directory at `SCREAMER_GAME_DIR`, and that both jobs link the default path to the game directory when the two differ. Record the evidence command `rg -n 'DEFAULT_ORIGINAL|DOS4GW' tools/rebuild/harness.py tools/rebuild/store.py`. Record the open question as none.
     - **Verify:** `python3 tools/rebuild/docs.py check && rg -n 'measure_run_parity.py|ci_image_gate.py|check_record_run.sh' AGENTS.md docs/reference/tooling.md && rg -n 'ci-parity|dosker-linux|dosker-macos-nightly|actions/cache@v4|work/ci/parity.json|work/ci/macos.json|SCREAMER_EXTENDER_URL|DOSBox-X|symlink' docs/reference/tooling.md AGENTS.md docs/reference/ci-parity.md && rg -n 'The CI records the Docker and Dosker times|The CI seeds the DOS/4G 2.01a extender on Linux|The CI links the default game directory' docs/explanation/findings.md && python3 -m unittest discover -s tools/rebuild/tests`
 
-- [ ] **Task 6: Recorded parity values**
+- [x] **Task 6: Recorded parity values**
     - **Gate:** Run this task after the first `dosker-linux` run and the first `dosker-macos-nightly` run. Download the `dosker-parity` and `dosker-macos` artifacts so that `work/ci/parity.json` and `work/ci/macos.json` exist.  GitHub runs the schedule only from the default branch; before the branch merges, use a `macos-nightly*` tag push or a manual dispatch to produce the macOS artifact.
     - **Implements:** NFR-001, SC-003, SC-006
     - **Modify `docs/reference/ci-parity.md`**
@@ -279,7 +279,7 @@ and sets the secret. The 10.0a toolchain is inside the encrypted asset.
     - **Verify:** `python3 tools/rebuild/docs.py check && sh -n tools/ci/seal_ci_inputs.sh && rg -n 'SCREAMER_CI_PASSPHRASE|SCREAMER_CI_BUNDLE_URL|seal_ci_inputs|ubuntu-latest|macos-15|10.0a' docs/reference/ci-parity.md docs/explanation/dosker-integration.md docs/reference/tooling.md AGENTS.md README.md docs/explanation/findings.md`
     - **Evidence:** the docs describe the public runners, the encrypted asset, the secret, and the 10.0a inside the asset.
 
-- [ ] **Task R4: Recorded values after the owner run**
+- [x] **Task R4: Recorded values after the owner run**
     - **Implements:** SC-001, SC-002, SC-003
     - **Manual step for the owner:** run `SCREAMER_CI_PASSPHRASE=... sh tools/ci/publish_ci_inputs.sh --linux-bin PATH --macos-bin PATH`. The script seals both assets, publishes them to the `ci-inputs` release, sets the `SCREAMER_CI_PASSPHRASE` secret, and sets the four bundle variables. `--watch` waits for the pushed run and downloads `dosker-parity`.
     - **Then run** the `dosker-linux` job on a push and the `dosker-macos-nightly` job, download the `dosker-parity` and `dosker-macos` artifacts, copy `parity.json` and `macos.json` to `work/ci/`, and apply Task 6.

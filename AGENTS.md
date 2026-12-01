@@ -385,7 +385,8 @@ through the store.
 - The CI `dosker-linux` job runs the record checks, the free parity, and the
   image regression on Linux x86_64 on `ubuntu-latest`, and
   `dosker-macos-nightly` runs the record checks on macOS arm64 on `macos-15` at
-  03:00 UTC.  Both decrypt one encrypted release asset per platform with the
+  03:00 UTC, and on a `macos-nightly*` tag push or a manual dispatch, because
+  the schedule fires only from the default branch.  Both decrypt one encrypted release asset per platform with the
   `SCREAMER_CI_PASSPHRASE` repository secret, restore the image store, and
   delete the decrypted game in an `if: always()` step.  Both link the default
   game directory to the decrypted game directory when the two differ, so the

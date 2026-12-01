@@ -243,8 +243,7 @@ only a compare exit 1.  A coverage verdict `different`, a coverage verdict
 | Check | Host | Date | Command | Result | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | Docker and DOSker parity | `linux-x86_64` | 2026-12-01 | `run.py run --all --skip-unchanged` | `docker_s` 3298.0, `dosker_s` 5221.0, `ratio` 1.583, `verdict` `pass`, `qemu` 10.2.1 | `dosker-parity` artifact of run `46514675914`, `work/ci/parity.json` |
-
-The macOS record row follows the first `dosker-macos-nightly` run.
+| macOS record run | `macos-arm64` | 2026-12-01 | `run.py run --all --skip-unchanged --backend dosker` | `verdict` `pass`, `dosker` 0.1.5, `qemu` 11.1.3 | `dosker-macos` artifact of run `46661625743`, `work/ci/macos.json` |
 
 ## Recorded value sources
 

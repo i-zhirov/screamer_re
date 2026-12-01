@@ -20450,8 +20450,19 @@ temporary `-od` recipe.
   and `parity: pass ratio 1.5830806549423893`.  Commands:
   `gh run download 46514675914 --repo i-zhirov/screamer_re -n dosker-parity`;
   `cat work/ci/parity.json`.
-- Open question: the macOS record is not measured yet; the nightly has not
-  produced `work/ci/macos.json`.
+- Observation: run `46661625743` on `macos-arm64`, from the tag
+  `macos-nightly-20261201b`, completed `success` and wrote
+  `work/ci/macos.json` with `host` `macos-arm64`, `dosker` `dosker 0.1.5`,
+  `qemu` `QEMU emulator version 11.1.3`, and `verdict` `pass`.  The macOS
+  record holds no ratio.
+- Observation: the macOS record command is `python3 tools/rebuild/run.py run
+  --all --skip-unchanged --backend dosker --original "$GAME_DIR/STARTH.EXE"`,
+  gated by `check_record_run.sh --allow-failures`.
+- Evidence: the `dosker-macos` artifact of run `46661625743` and
+  `work/ci/macos.json`.  Command:
+  `gh run download 46661625743 --repo i-zhirov/screamer_re -n dosker-macos`.
+- Open question: the nightly schedule still fires only after the merge to
+  `master`; this record came from the tag run.
 
 ## The CI reuses the DOS/4G 2.01a extender from the encrypted asset
 
@@ -20574,5 +20585,6 @@ temporary `-od` recipe.
 - Evidence: `gh run list --repo i-zhirov/screamer_re --workflow pipeline
   --event schedule`; `git show origin/master:.github/workflows/pipeline.yml`;
   `grep -n 'schedule\|dosker-macos\|macos-14' /tmp/master-pipeline.yml`.
-- Open question: the macOS record waits for the first tag or dispatch run, and
-  the nightly schedule waits for the merge to `master`.
+- Observation: the tag run `46661625743` completed `success`, and its
+  `dosker-macos` artifact holds `work/ci/macos.json` with `verdict` `pass`.
+- Open question: the nightly schedule waits for the merge to `master`.
