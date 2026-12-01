@@ -535,7 +535,14 @@ class RunTestCase(unittest.TestCase):
         self.write_record(196844, record)
         self.write_module("free", self.module())
         failing = ("fail", {"verdict": "fail", "detail": "the instruction sequences differ"})
-        arguments = ["run.py", "run", "--function", "0x300ec"]
+        arguments = [
+            "run.py",
+            "run",
+            "--function",
+            "0x300ec",
+            "--original",
+            str(self.original),
+        ]
         with mock.patch.object(run, "run_identity", return_value=failing):
             with mock.patch.object(sys, "argv", arguments):
                 with contextlib.redirect_stdout(io.StringIO()):
@@ -569,6 +576,8 @@ class RunTestCase(unittest.TestCase):
             "--function",
             "0x300ec",
             "--skip-runtime",
+            "--original",
+            str(self.original),
         ]
         with mock.patch.object(run, "run_identity", return_value=failing):
             with mock.patch.object(sys, "argv", arguments):
@@ -1133,6 +1142,8 @@ class RunTestCase(unittest.TestCase):
             "--toolchain-volumes",
             "v0,v1",
             "--no-write",
+            "--original",
+            str(self.original),
         ]
         output = io.StringIO()
         with mock.patch.object(run, "_run_record", side_effect=worker):
