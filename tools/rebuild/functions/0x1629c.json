@@ -13,7 +13,7 @@
     },
     {
       "kind": "note",
-      "text": "the original at 0x1629c holds 267 instructions and 997 bytes up to the ret at 0x16680, so the record keeps the 1036-byte extent and sets no function size"
+      "text": "the original at 0x1629c holds 279 instructions and 1035 bytes over the full extent; the ret is at 0x16680, so the record keeps the 1036-byte extent and sets no function size"
     },
     {
       "kind": "note",
@@ -26,37 +26,29 @@
     {
       "kind": "note",
       "text": "a non-zero angle gives the turn radius wheelbase/tan(angle) at +0x2f8, the yaw step +0x50c * 0x118e04 / radius at +0x2f4, adds it to the heading at +0x4cc, and stores the rotated position difference at +0x1c and +0x24"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "player_steering_update",
   "name": "player_steering_update",
   "notes": [],
   "object_offset": "0x629c",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.430250291989069,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:6ccd1f34c2ff57f0e6e14c09d455ce1e341c7a12d6e709f04287c7adc1711e70",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.156858791000559,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
@@ -65,12 +57,18 @@
         "detail": "the instruction sequences differ",
         "instructions_equal": 19,
         "instructions_total": 213,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x1629c",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:294dd80f0f46579f38ddadc6ab9145b62cf43a7d4fce1b401c888f204166b610",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:6fcf58c33da29c1defe8dcf5d78fdd27c93bcc86f0e07b750a946673f76e3e98",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:75ec21d4bd55a2028ec4be0a278f8ed603ab3cb4a0b044b39c688c5f40812bff",
     "tool": "run.py"
   },

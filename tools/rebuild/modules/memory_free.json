@@ -14,15 +14,16 @@
   },
   "sources": [
     {
-      "compiler": "wcc386",
-      "file": "memory_free.c",
-      "flags": [
-        "-of+"
-      ]
+      "compiler": "wasm",
+      "file": "memory_free.asm"
     },
     {
       "compiler": "wcc386",
-      "file": "memory_free_main.c"
+      "file": "memory_free_main.c",
+      "flags": [
+        "-od"
+      ]
     }
-  ]
+  ],
+  "toolchain": "v2"
 }

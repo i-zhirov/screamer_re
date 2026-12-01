@@ -13,55 +13,53 @@
     },
     {
       "kind": "note",
-      "text": "the original at 0x10bfc holds 69 instructions and 232 bytes in the first block; the full 728-byte extent continues past the early return with the free-slot walk in the handle table at `DAT_00021540`, the 0x1c-byte record walk, the `%s.3DX` name build at `0x1003ac`, the name copy to `DAT_00007fe8`, the member open at `0x4c08d` with the base path `DAT_00007f80` and the mode `rb` at `0x1003b3`, the `3D_HEADER` look-up at `0x2eed0`, the stream read at `0x4c4e5`, the stream close at `0x4c38d`, the object count at `+0x14`, the `3D_BLKOBJ` look-up with the size `count * 0x20 + 0x60`, the six cleared block words at `+0x24` through `+0x38`, the handle store, the `object_init_from_file` call at `0x4cc10`, and the chunk link at `+0x40`; the behavior check passes; the identity check stays open because the early return and the frame differ"
+      "text": "the original at 0x10bfc holds 218 instructions and 728 bytes in the first block; the full 728-byte extent continues past the early return with the free-slot walk in the handle table at `DAT_00021540`, the 0x1c-byte record walk, the `%s.3DX` name build at `0x1003ac`, the name copy to `DAT_00007fe8`, the member open at `0x4c08d` with the base path `DAT_00007f80` and the mode `rb` at `0x1003b3`, the `3D_HEADER` look-up at `0x2eed0`, the stream read at `0x4c4e5`, the stream close at `0x4c38d`, the object count at `+0x14`, the `3D_BLKOBJ` look-up with the size `count * 0x20 + 0x60`, the six cleared block words at `+0x24` through `+0x38`, the handle store, the `object_init_from_file` call at `0x4cc10`, and the chunk link at `+0x40`; the behavior check passes; the identity check stays open because the early return and the frame differ"
     },
     {
       "kind": "note",
       "text": "the plan row records 232 bytes and 69 instructions for the first block; the merged record keeps the 728-byte extent"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "object_load",
   "name": "object_load",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.056083207993652,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:0cf5df5f676847b364ef580b8585e2c765eef88c7336fcf64c54624c5ca45c6a",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.616911583012552,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 11,
-        "bytes_total": 232,
+        "bytes_equal": 31,
+        "bytes_total": 388,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 14,
-        "instructions_total": 69,
+        "instructions_equal": 25,
+        "instructions_total": 101,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x10bfc",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:8892693aa3c0a5c8693779f5fee8e74f609d17e2eef8fa6364b9a9de744ebe31",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:6bcaa19d5961a268cccf80ca98bdf16b1eac25092239f2bb7d1c0b33955012c9",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:313026b6d334aec52614ed20267a7d1833c07df16d4efc4def3ecf86cc5ef2fa",
     "tool": "run.py"
   },

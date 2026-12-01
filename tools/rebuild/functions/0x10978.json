@@ -11,57 +11,55 @@
     {
       "kind": "note",
       "text": "dispatches on the code through a jump table to one message stub per code"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "error_report",
   "name": "error_report",
   "notes": [],
   "object_offset": "0x978",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
-        "detail": "error: the output lacks 'D'",
-        "duration_s": 8.390793457991094,
-        "engine": "qemu",
-        "exit_code": 209,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:ae9766938d145c2f1afc03b51d741c738658f6dcb6a4384aaf92db596c40b8f7",
-        "verdict": "fail"
+        "detail": "the output holds every marker",
+        "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.999264584010234,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 25,
-        "bytes_total": 51,
-        "detail": "the instruction shapes match; the differing bytes are not relocations",
-        "instructions_equal": 16,
-        "instructions_total": 16,
+        "bytes_equal": 402,
+        "bytes_total": 554,
+        "detail": "the instruction sequences match; the differing operands are the link-time addresses",
+        "instructions_equal": 171,
+        "instructions_total": 171,
+        "match": "exact-relocations",
         "verdict": "pass"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x10978",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:64ba6a5178edc7b19f1a929cbc18f94bc51d963cc9fe3474c99a250a0d11894c",
-    "source_digest": "sha256:ff990c492fca9b60bcc52b2a2ac5e76da9bd652586840528cd087320ad3f610c",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:b5dbd2a52a159c8062bdaed6e65dcd76012dfe4c5cf393aa81bac07837b1c3aa",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "watcom10"
+    },
+    "source_digest": "sha256:a0e1889ece5673aeb616132dc9ed22fb77bae34750ab25e0fbb0c1c983e22ef7",
     "tool": "run.py"
   },
   "role": "dispatches on the code through a jump table to one message stub per code",
   "section": "Program functions",
   "size": 556,
-  "status": "matching",
+  "status": "verified",
   "symbol": "error_report_"
 }

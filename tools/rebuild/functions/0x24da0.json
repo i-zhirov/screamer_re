@@ -14,51 +14,49 @@
     },
     {
       "kind": "note",
-      "text": "the record keeps the 2176-byte extent to the next entry, so the identity check uses `--count 201`"
+      "text": "the record keeps the 640-byte extent to the next entry, so the identity check uses `--original-end 0x25020`"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "joystick_update",
   "name": "joystick_update",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.529036457999609,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:91a016b095efa2e79dabecfc60f4c09cde62ab88fb0c5aa3d123c99038cb8d46",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.935103916999651,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 13,
-        "bytes_total": 630,
+        "bytes_equal": 32,
+        "bytes_total": 473,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 48,
-        "instructions_total": 201,
+        "instructions_equal": 31,
+        "instructions_total": 154,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x24da0",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:b9de4e0351d8c6f5265f8a302034028ea3e9fe4dc086c6af9005669aeee517d8",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:ff9fc78c99d1a175bfa2489c9500d3a15b6206d6c57bb6bf98d24d3a971eeebe",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "watcom10"
+    },
     "source_digest": "sha256:a08932c4307fc5b365f4672ef85cbf0f61c3e97b199706d34ffecad64abe2867",
     "tool": "run.py"
   },

@@ -9,52 +9,55 @@
   "evidence": [
     {
       "kind": "note",
-      "text": "the original at 0x2a364 holds 127 instructions and 498 bytes up to the ret at 0x2a555; the first call at 0x2f326 receives the pointer DAT_000062ac and the name NET_SPACE; a second argument above 6 drops by 6 and sets the bit 0x08 of DAT_0001d274, and the function restores the saved dword at the end; the function sets DAT_000203bc to the argument minus 1, calls 0x8bd54 with the table value DAT_000021d8[context word +8], copies that word to DAT_0001d2b8, clears 0x3e800 bytes at DAT_00021528 through memset at 0x8c160, and fills the screen through 0x2aa98; it builds load%d%c.pcx with the letter H through sprintf at 0x4d32c, loads gfx\\graf.dat into DAT_0001fad0 with the palette at DAT_0000cf5c through pcx_load at 0x1b5a4, runs the cleanup at 0x15150 on a non-zero result, sets the palette through 0x81a05, builds the palette shade tables through 0x258d0, copies the pixels through memcpy at 0x8c150, runs the swaps at 0x1075f and 0x107a1 behind the flags 0x10 and 0x20, draws DAT_0001fc3c at y 0x50 with font 3 and color 0 through 0x2e7cc, fills the screen again, builds map%d at DAT_0001d294, publishes the arguments at DAT_0001d2b0 and DAT_0001d2b4 and the context words at +0x38 and +0x48, reads the 0x50-byte record from DAT_00020430 at the argument minus 1 when the low byte of DAT_0001d260 holds none of 0x64 and stores 0 otherwise, runs race_cleanup at 0x2a1b0, runs 0x1fd70, and on a non-zero result calls 0x108e4 with 3, 0x10978, and 0x300be; the tail calls 0x1be6c"
+      "text": "the original at 0x2a364 holds 127 instructions and 498 bytes over the full extent; the ret is at 0x2a555; the first call at 0x2f326 receives the pointer DAT_000062ac and the name NET_SPACE; a second argument above 6 drops by 6 and sets the bit 0x08 of DAT_0001d274, and the function restores the saved dword at the end; the function sets DAT_000203bc to the argument minus 1, calls 0x8bd54 with the table value DAT_000021d8[context word +8], copies that word to DAT_0001d2b8, clears 0x3e800 bytes at DAT_00021528 through memset at 0x8c160, and fills the screen through 0x2aa98; it builds load%d%c.pcx with the letter H through sprintf at 0x4d32c, loads gfx\\graf.dat into DAT_0001fad0 with the palette at DAT_0000cf5c through pcx_load at 0x1b5a4, runs the cleanup at 0x15150 on a non-zero result, sets the palette through 0x81a05, builds the palette shade tables through 0x258d0, copies the pixels through memcpy at 0x8c150, runs the swaps at 0x1075f and 0x107a1 behind the flags 0x10 and 0x20, draws DAT_0001fc3c at y 0x50 with font 3 and color 0 through 0x2e7cc, fills the screen again, builds map%d at DAT_0001d294, publishes the arguments at DAT_0001d2b0 and DAT_0001d2b4 and the context words at +0x38 and +0x48, reads the 0x50-byte record from DAT_00020430 at the argument minus 1 when the low byte of DAT_0001d260 holds none of 0x64 and stores 0 otherwise, runs race_cleanup at 0x2a1b0, runs 0x1fd70, and on a non-zero result calls 0x108e4 with 3, 0x10978, and 0x300be; the tail calls 0x1be6c"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "loading_screen",
   "name": "loading_screen",
-  "notes": [],
+  "notes": [
+    {
+      "date": "2026-11-18",
+      "text": "Kept the `char name[0x308];` local. The measured first difference is instruction 6 `byte 2: 0xe4 against 0xf0` (`local slot order`). The frame is `sub esp, 0x320`, the byte match is 106/491, and the behavior check passes, so the higher byte count keeps the form."
+    }
+  ],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.396036040998297,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:6ccd1f34c2ff57f0e6e14c09d455ce1e341c7a12d6e709f04287c7adc1711e70",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.74972304199764,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 36,
-        "bytes_total": 459,
+        "bytes_equal": 106,
+        "bytes_total": 491,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 40,
-        "instructions_total": 118,
+        "instructions_equal": 55,
+        "instructions_total": 124,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x2a364",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:203c6419e1e77adb5b7c94b098bf69229ab845cda7d7a0812f2eac83bd6f55a3",
-    "source_digest": "sha256:48d811c5c60af4bb5d000594df3e7acda2aa1a0c4f0dabc897ac86205c419e02",
+    "date": "2026-11-18",
+    "fingerprint": "sha256:76541af599155811b90f94ae69ec746c5316a8ca2fb04a28f8a5616d588e938f",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "watcom10"
+    },
+    "source_digest": "sha256:804305c6b3a6bc7659500fa400470e653deb7faf563ec01c628e27ef69b66437",
     "tool": "run.py"
   },
   "role": "clears the screen, loads the load<N>H.pcx member from gfx\\graf.dat, sets the palette, draws the centered title, builds the map<N> name, publishes the race fields, and reports a failed race start",

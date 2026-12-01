@@ -10,56 +10,54 @@
   "evidence": [
     {
       "kind": "note",
-      "text": "the original at `0x30170` holds 196 instructions and 605 bytes: the interrupt enable, the stack alignment to 4, the stack top and break stores, the DOS version call, the Phar Lap, CauseWay, Rational DOS/4G, and unknown extender paths, the PSP words, the command-line copy, the `no87=` environment scan, the program-name copy, the BSS clear with the 0x1000 limit for the Rational extender, the initializer call at `0xd4374`, the main invoker call at `0xd4324`, the message writer at `0x30389`, the finalizer call at `0xd43bf`, the DOS exit, and the DS restore; the shape follows `bld/clib/startup/a/cstrt386.asm`"
+      "text": "the original at `0x30170` holds 168 instructions and 537 bytes: the interrupt enable, the stack alignment to 4, the stack top and break stores, the DOS version call, the Phar Lap, CauseWay, Rational DOS/4G, and unknown extender paths, the PSP words, the command-line copy, the `no87=` environment scan, the program-name copy, the BSS clear with the 0x1000 limit for the Rational extender, the initializer call at `0xd4374`, the main invoker call at `0xd4324`, the message writer at `0x30389`, the finalizer call at `0xd43bf`, the DOS exit, and the DS restore; the shape follows `bld/clib/startup/a/cstrt386.asm`"
     },
     {
       "kind": "note",
-      "text": "the record keeps the 114032-byte extent to the next entry at `0x4bee0`, so the identity check uses `--count 196`; the C rebuild moves the DOS and DPMI services, the extender records, the command line, the environment, and the runtime calls behind harness helpers, and the harness runs the Phar Lap, Rational zero-base, Rational non-zero-base, CauseWay, unknown, and message paths"
+      "text": "the record keeps the 537-byte extent to the next entry at `0x30389`, so the identity check uses `--original-end 0x30389`; the C rebuild moves the DOS and DPMI services, the extender records, the command line, the environment, and the runtime calls behind harness helpers, and the harness runs the Phar Lap, Rational zero-base, Rational non-zero-base, CauseWay, unknown, and message paths"
+    },
+    {
+      "kind": "finding",
+      "text": "## The startup module at 0x30170"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "startup",
   "name": "startup",
   "notes": [],
   "object_offset": "0x20170",
+  "provenance": "compiler_helper",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.508597417006968,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:0cf5df5f676847b364ef580b8585e2c765eef88c7336fcf64c54624c5ca45c6a",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.540192208005465,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 22,
-        "bytes_total": 605,
+        "bytes_equal": 21,
+        "bytes_total": 537,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 40,
-        "instructions_total": 196,
+        "instructions_equal": 37,
+        "instructions_total": 168,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x30170",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:33e7b15bea5dfcbdd64bfb555fdb7260eca9171dc7d9c6bd6a48f9565e97d6b4",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:f2c4586cbc833ff6edea6beb016efd247f058e9f8a750139fdac903030f1c676",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "watcom10"
+    },
     "source_digest": "sha256:3afa982d948fbfaf3ad56e75ad327295efec26aa9e900e98a55513bfbe8e4168",
     "tool": "run.py"
   },

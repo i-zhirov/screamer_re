@@ -10,7 +10,7 @@
   "evidence": [
     {
       "kind": "note",
-      "text": "the original at 0x2b9cc holds 310 instructions and 1121 bytes up to the first ret at 0x2be2c; the body continues to the shared epilogue at 0x2be6f, so the record keeps the 1224-byte extent and sets no function size"
+      "text": "the original at 0x2b9cc holds 335 instructions and 1188 bytes over the full extent; the first ret is at 0x2be2c; the body continues to the shared epilogue at 0x2be6f, so the record keeps the 1224-byte extent and sets no function size"
     },
     {
       "kind": "note",
@@ -43,51 +43,49 @@
     {
       "kind": "finding",
       "text": "The map_object_update module at 0x2b9cc"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "map_object_update",
   "name": "map_object_update",
   "notes": [],
   "object_offset": "0x1b9cc",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.47928724999656,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:310f363dcbf474d7ffadb7694f26bf7b29ae157ed1e7e9403c9fc11152f5aa75",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.063772875000723,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 32,
-        "bytes_total": 1035,
+        "bytes_equal": 43,
+        "bytes_total": 877,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 37,
-        "instructions_total": 310,
+        "instructions_equal": 31,
+        "instructions_total": 253,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x2b9cc",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:9390c15c37510c8ef39ba579aa6da3c63eb0ae231aa6126f322c2fbceaadd68b",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:fe614d7e2f3d34407c7d57294a94ce4df2a96b22c3b59bfbd07c46fcd369ce15",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:7cdfbde0a63c4d44683a333c99d74f3c9bfe142d12026a34a04accd480825592",
     "tool": "run.py"
   },

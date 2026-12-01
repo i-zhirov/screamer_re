@@ -14,50 +14,48 @@
     {
       "kind": "note",
       "text": "the original at `0x2efc2` holds 56 instructions and 160 bytes: it compares the count at resource + 0x04 with the limit at resource + 0x08, sets the status at + 0x0c to 2 and copies the name to resource + 0x10 through `sprintf` at `0x4d32c` when the count equals the limit, selects the record at `*resource + count * 0x1c`, calls `memory_alloc_small` at `0x2f172` with the size and the record cell at + 0x10, clears the flag at + 0x18, and calls the cache routine at `0x2f062` with the resource, the record, the allocation result, the name, and the size"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "resource_read",
   "name": "resource_read",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.759201958993799,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:40d4e49886a71b20d3ae74182196bc96da96fe9040eec36c977d1a030a823a0e",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.576050042000134,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 4,
-        "bytes_total": 104,
+        "bytes_equal": 11,
+        "bytes_total": 94,
         "detail": "the instruction sequences differ",
         "instructions_equal": 12,
         "instructions_total": 41,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x2efc2",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:443235eee1123e9087eabdb922a40d108361d85df9f28a7a8f474b845ea7e048",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:282e34feb9fd21de6d65faa4aa832f3e4b43dd382aafb4e792204e867a7e62f5",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:f9bf1cd1b3b342afead043781dd28eb8d4da700b4b1e5e051445d4b4c3f35415",
     "tool": "run.py"
   },

@@ -26,36 +26,28 @@
     {
       "kind": "note",
       "text": "the two integer conversions use the local truncating __CHP stub in frame_timer_fpu.asm, because the shared fpu_stub.asm leaves round-to-nearest and the original helper at 0x4d9f4 truncates toward zero"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "frame_timer",
   "name": "frame_timer",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
-        "detail": "error: the output lacks '4'",
-        "duration_s": 7.720158374999301,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:bbe65d5e2275d4be75d9b3696b39b156ffccbf36cce31e1f86e5de634abcd387",
-        "verdict": "fail"
+        "detail": "the output holds every marker",
+        "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.013980333998916,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
@@ -64,12 +56,18 @@
         "detail": "the instruction sequences differ",
         "instructions_equal": 27,
         "instructions_total": 62,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x1fc38",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:03905c8fcf7d7d823cf3dd3f19288e116344afe82314c44bb125fe1d581de239",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:3ef8f4940bd5d14f4e50acab9dcd18d2ce5fd7d1ee2cf57c3e81cb52175b62c2",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:e0771ecdba02cea8672501da3d37d76573262c1d71cdfa945cf2ac6f32e8d9ae",
     "tool": "run.py"
   },

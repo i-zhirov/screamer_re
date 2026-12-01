@@ -10,7 +10,7 @@
   "evidence": [
     {
       "kind": "note",
-      "text": "the original body at `0x16ca0` holds 182 instructions and 657 bytes up to the `ret` at `0x16f30`; the next function starts at `0x16f34`, so the store record keeps the 660-byte extent and sets no function size; the identity check uses 182 instructions"
+      "text": "the original body at `0x16ca0` holds 182 instructions and 657 bytes up to the `ret` at `0x16f30`; the next function starts at `0x16f34`, so the store record keeps the 660-byte extent and sets no function size; the identity check uses 145 instructions"
     },
     {
       "kind": "note",
@@ -51,6 +51,14 @@
     {
       "kind": "command",
       "text": "python3 tools/rebuild/run.py run --function 0x16ca0"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "implementation": "c",
@@ -58,45 +66,35 @@
   "name": "player_car_cornering_update",
   "notes": [],
   "object_offset": "0x6ca0",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.612188125000102,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:310f363dcbf474d7ffadb7694f26bf7b29ae157ed1e7e9403c9fc11152f5aa75",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.1074515000073,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 38,
-        "bytes_total": 649,
+        "bytes_equal": 29,
+        "bytes_total": 550,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 29,
-        "instructions_total": 182,
+        "instructions_equal": 25,
+        "instructions_total": 145,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x16ca0",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:0bd9016946b74d67f52c17fc2b718e2a2194f151e67539a32d5478b4b7e91987",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:bf128032cca43ee38ff90ea1f745ddb25b94e573d4af45e7049025432db9d9f5",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:c4a714f3eb6ecac686ae891157e44e2ae8ed9ffea2dbd7116eab105c0ae4377e",
     "tool": "run.py"
   },

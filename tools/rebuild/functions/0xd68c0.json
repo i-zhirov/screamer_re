@@ -1,80 +1,56 @@
 {
   "address": "0xd68c0",
   "checks": [
-    "build",
-    "identity",
-    "behavior"
+    "identity"
   ],
-  "confidence": "derived",
   "evidence": [
     {
-      "kind": "note",
-      "text": "the driver at 0xd68c0 loops over the format, parses the field at 0xd6b41, formats the conversion through 0xd6e59, pads the field, and emits every character through the caller sink"
+      "kind": "finding",
+      "text": "## The reachable unknown candidates"
     },
     {
-      "kind": "note",
-      "text": "the rebuilt wrappers __vsprintf and __doformat call this function with the string sink and the stream sink"
+      "kind": "finding",
+      "text": "## The period Watcom 10.0a toolchain"
     },
     {
-      "kind": "note",
-      "text": "the driver at 0xd68c0 is transliterated in formatter.asm; the parser at 0xd6b41 and the dispatcher at 0xd6e59 stay the C core in formatter.c"
+      "kind": "command",
+      "text": "python3 tools/rebuild/library.py verify --address 0xd68c0"
     }
   ],
-  "implementation": "assembly",
-  "module": "formatter",
-  "name": "formatter",
-  "notes": [
-    {
-      "date": "2026-11-25",
-      "text": "the driver matches 223 of 223 instructions and 635 of 641 bytes; the six remaining bytes are the link-time call addresses, so the strict identity gate passes"
-    }
-  ],
+  "library": {
+    "file": "CLIB3R.LIB",
+    "module": "prtf",
+    "object_sha256": "sha256:bfa35de0052d2a26299bfdae5703e3f613c7f85fd8b63bc74639f25c1e92f7ef",
+    "sha256": "sha256:ea6f73080f9ea18825258369989f6e1d0b7abc7c3df05e4bb8f17a31a5cbdee8",
+    "symbol": "__prtf_"
+  },
+  "name": "__prtf",
+  "notes": [],
   "object_offset": "0xc68c0",
+  "provenance": "library",
   "result": {
     "checks": {
-      "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
-        "detail": "the output holds every marker",
-        "duration_s": 7.161503333991277,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:3e7f893d851eb873862feecb8bfe2f59a72a783803e823b5ab10d11246208a9b",
-        "verdict": "pass"
-      },
-      "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
-        "detail": "the module builds",
-        "duration_s": 11.412705333001213,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
-        "verdict": "pass"
-      },
       "identity": {
-        "bytes_equal": 635,
-        "bytes_total": 641,
+        "bytes_equal": 2501,
+        "bytes_total": 2554,
         "detail": "the instruction sequences match; the differing operands are the link-time addresses",
-        "instructions_equal": 223,
-        "instructions_total": 223,
+        "instructions_equal": 962,
+        "instructions_total": 962,
+        "match": "exact-relocations",
         "verdict": "pass"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0xd68c0",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:bdad2a9aee3dce5b98b30e2d753ca05e27495ab20ccc21ee91307cb625c3e7ea",
-    "source_digest": "sha256:7e7958336f6c999d3ffc628308fdbe47ab6b0d63053fb227cb0e555a05ec9645",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:0ed1dc6cce225d775aaee33eb842698d893981c47191ae40f0e10b451dc9cf58",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
+    "source_digest": "sha256:8edddb4dd5af6c4e69a915ca01f50649021840b61f1cc00de4d480c78954b7f3",
     "tool": "run.py"
   },
-  "role": "formats text through a caller-supplied output sink",
-  "section": "Resource loader",
   "size": 641,
-  "status": "verified",
-  "symbol": "formatter_"
+  "status": "verified"
 }

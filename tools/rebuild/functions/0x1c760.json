@@ -10,51 +10,49 @@
     {
       "kind": "note",
       "text": "runs the proximity check, the drive step gated on the state at `+0x2f8` and the input bits `DAT_00118e1c`, and the revolution step"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "object_player_input",
   "name": "object_player_input",
   "notes": [],
   "object_offset": "0xc760",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.2761189580051,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:cae5d30ee825d71c29b1f15aa1214aff339da66aba04086bfd762464e98ca9a8",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.431956500004162,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 8,
-        "bytes_total": 49,
+        "bytes_equal": 1,
+        "bytes_total": 42,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 5,
-        "instructions_total": 17,
+        "instructions_equal": 2,
+        "instructions_total": 13,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x1c760",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:ad478bb4d1cc11d23e84a8000152698750f10c26c7dbdc4a2d0d0ccb2f9711a6",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:6c32cec1d6bc6d5945337d99183defc1572949542347eacf24e673b1534a2195",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:8113edf17bde271deffab59243df02f89de509203d87caa2138e403596e2ed98",
     "tool": "run.py"
   },

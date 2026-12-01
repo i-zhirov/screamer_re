@@ -15,15 +15,16 @@
   },
   "sources": [
     {
-      "compiler": "wcc386",
-      "file": "pool_init.c",
-      "flags": [
-        "-of+"
-      ]
+      "compiler": "wasm",
+      "file": "pool_init.asm"
     },
     {
       "compiler": "wcc386",
-      "file": "pool_init_main.c"
+      "file": "pool_init_main.c",
+      "flags": [
+        "-od"
+      ]
     }
-  ]
+  ],
+  "toolchain": "watcom10"
 }

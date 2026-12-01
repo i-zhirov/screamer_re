@@ -10,7 +10,7 @@
   "evidence": [
     {
       "kind": "note",
-      "text": "the original body at 0x1cbac holds 81 instructions and 297 bytes up to the ret at 0x1ccd4; the next function starts at 0x1ccd8, so the store record keeps the 300-byte extent and sets no separate function size; the identity check uses 81 instructions"
+      "text": "the original body at 0x1cbac holds 81 instructions and 297 bytes over the full extent; the ret is at 0x1ccd4; the next function starts at 0x1ccd8, so the store record keeps the 300-byte extent and sets no separate function size; the identity check uses 69 instructions"
     },
     {
       "kind": "note",
@@ -42,7 +42,7 @@
     },
     {
       "kind": "note",
-      "text": "the rebuilt body holds 81 decoded instructions and 299 bytes; the identity check stays open at 23 of 81 instructions and 11 of 297 bytes because V2 saves ecx and edx first, keeps the object in ecx, addresses the globals as near data offsets, and saves the two angle fields to local slots; the build and behavior checks pass, so the store records rebuilt"
+      "text": "the rebuilt body holds 69 decoded instructions and 263 bytes; the identity check stays open at 20 of 69 instructions and 11 of 263 bytes because V2 saves ecx and edx first, keeps the object in ecx, addresses the globals as near data offsets, and saves the two angle fields to local slots; the build and behavior checks pass, so the store records rebuilt"
     },
     {
       "kind": "command",
@@ -63,6 +63,14 @@
     {
       "kind": "finding",
       "text": "The terrain_contact_update module at 0x1cbac"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "implementation": "c",
@@ -70,45 +78,35 @@
   "name": "terrain_contact_update",
   "notes": [],
   "object_offset": "0xcbac",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.26740312500624,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:0cf5df5f676847b364ef580b8585e2c765eef88c7336fcf64c54624c5ca45c6a",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 12.450764166991576,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 11,
-        "bytes_total": 297,
+        "bytes_equal": 35,
+        "bytes_total": 257,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 23,
-        "instructions_total": 81,
+        "instructions_equal": 18,
+        "instructions_total": 69,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x1cbac",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:b1a5ff5774683c5c57512136ab66b7df1e932587dee9910d9cef3e46645e3ec8",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:9709bcb4aca7381c1ddba4e6eaa29e620ca3046dbb32ab6101196cdb2e8d6b01",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "watcom10"
+    },
     "source_digest": "sha256:930bd529cbaf7965cbdbba8bc688277529ffa58492ae0120e59a4a281d3fd0ac",
     "tool": "run.py"
   },

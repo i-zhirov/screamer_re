@@ -14,15 +14,16 @@
   },
   "sources": [
     {
-      "compiler": "wcc386",
-      "file": "memory_alloc_small.c",
-      "flags": [
-        "-of+"
-      ]
+      "compiler": "wasm",
+      "file": "memory_alloc_small.asm"
     },
     {
       "compiler": "wcc386",
-      "file": "memory_alloc_small_main.c"
+      "file": "memory_alloc_small_main.c",
+      "flags": [
+        "-od"
+      ]
     }
-  ]
+  ],
+  "toolchain": "watcom10"
 }

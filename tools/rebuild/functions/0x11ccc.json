@@ -10,7 +10,7 @@
   "evidence": [
     {
       "kind": "note",
-      "text": "the original body at 0x11ccc holds 127 instructions and 413 bytes up to the first ret at 0x11e68; the normal exit jumps to the second epilogue at 0x11e69, and the full body ends at the ret at 0x11e73; the next function starts at 0x11e74, so the store record keeps the 424-byte extent and sets no function size; the identity check uses 127 instructions"
+      "text": "the original body at 0x11ccc holds 136 instructions and 424 bytes over the full extent; the first ret is at 0x11e68; the normal exit jumps to the second epilogue at 0x11e69, and the full body ends at the ret at 0x11e73; the next function starts at 0x11e74, so the store record keeps the 424-byte extent and sets no function size; the identity check uses 121 instructions"
     },
     {
       "kind": "note",
@@ -46,7 +46,7 @@
     },
     {
       "kind": "note",
-      "text": "the rebuilt module holds 397 bytes and 127 decoded instructions; the identity check stays open at 37 of 127 instructions, 28 of 397 bytes, and 3 of 42 relocation slots, because V2 saves ebp first, keeps the current record pointer in ecx, keeps the shape in ebx, stores the distance terms in other locals, and reads the globals through near data addresses; the build and behavior checks pass, so the store records rebuilt"
+      "text": "the rebuilt module holds 385 bytes and 121 decoded instructions; the identity check stays open at 37 of 121 instructions, 27 of 385 bytes, and 3 of 42 relocation slots, because V2 saves ebp first, keeps the current record pointer in ecx, keeps the shape in ebx, stores the distance terms in other locals, and reads the globals through near data addresses; the build and behavior checks pass, so the store records rebuilt"
     },
     {
       "kind": "command",
@@ -63,6 +63,14 @@
     {
       "kind": "finding",
       "text": "The collision_cell_test module at 0x11ccc"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "implementation": "c",
@@ -70,45 +78,35 @@
   "name": "collision_cell_test",
   "notes": [],
   "object_offset": "0x1ccc",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.290400124998996,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:e2945dc72b473ea054d307484ebf5230cfe83110cec3ee6ca531368695cb1c32",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.11058654099179,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 28,
-        "bytes_total": 397,
+        "bytes_equal": 27,
+        "bytes_total": 385,
         "detail": "the instruction sequences differ",
         "instructions_equal": 37,
-        "instructions_total": 127,
+        "instructions_total": 121,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x11ccc",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:b7aa3f0f77764fe94f3422630f467a59da1d6ca1fa2d83596f39ae4b15d02ce8",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:eff06cca93421d3e34133f25c555f37234c20ee00fadaf5cbc671f0a29f782e2",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:9fea6993169fb9281bad2e49378520357c53f72d77e309896a2a5643a122c382",
     "tool": "run.py"
   },

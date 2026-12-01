@@ -10,7 +10,7 @@
   "evidence": [
     {
       "kind": "note",
-      "text": "the original body at 0x16150 holds 95 instructions and 332 bytes up to the ret at 0x1629b; the next function starts at 0x1629c, so the store record keeps the 332-byte extent and sets no function size; the identity check uses 95 instructions"
+      "text": "the original body at 0x16150 holds 95 instructions and 332 bytes over the full extent; the ret is at 0x1629b; the next function starts at 0x1629c, so the store record keeps the 332-byte extent and sets no function size; the identity check uses 72 instructions"
     },
     {
       "kind": "note",
@@ -50,11 +50,19 @@
     },
     {
       "kind": "note",
-      "text": "the rebuilt module holds 95 decoded instructions and 350 bytes in the identity window; the identity check stays open at 13 of 95 instructions and 15 of 332 bytes, because V2 saves the frame first, keeps the object in edx, forms the absolute value with neg instead of cdq, xor, and sub, and orders the tail in another shape; the build and behavior checks pass, so the store records rebuilt"
+      "text": "the rebuilt module holds 72 decoded instructions and 275 bytes in the identity window; the identity check stays open at 8 of 72 instructions and 13 of 275 bytes, because V2 saves the frame first, keeps the object in edx, forms the absolute value with neg instead of cdq, xor, and sub, and orders the tail in another shape; the build and behavior checks pass, so the store records rebuilt"
     },
     {
       "kind": "finding",
       "text": "The player_brake_update module at 0x16150"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "implementation": "c",
@@ -62,45 +70,35 @@
   "name": "player_brake_update",
   "notes": [],
   "object_offset": "0x6150",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.174438832997112,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:6ccd1f34c2ff57f0e6e14c09d455ce1e341c7a12d6e709f04287c7adc1711e70",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.09937587499735,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 15,
-        "bytes_total": 332,
+        "bytes_equal": 31,
+        "bytes_total": 277,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 13,
-        "instructions_total": 95,
+        "instructions_equal": 9,
+        "instructions_total": 72,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x16150",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:8a2e2a7f25ba022e0b6d8079a56cf9f512f8fb080d621dfa54407a050e1500e5",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:435af2ccb48f61d9a8ff917b150dadf18ff3e86b9473bdf6617bbe6d42353568",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "watcom10"
+    },
     "source_digest": "sha256:3cf5509876b4de219c0e0d2b4b134bd7a943ffa0049eb9edcc5569ba79e94b88",
     "tool": "run.py"
   },

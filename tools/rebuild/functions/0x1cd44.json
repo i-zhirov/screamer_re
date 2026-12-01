@@ -14,50 +14,48 @@
     {
       "kind": "note",
       "text": "the original at 0x1cd44 holds 61 instructions and 244 bytes: it calls object_integrate at 0x1d6bc and object_state_save at 0x1ccd8, writes the world position at +0x498 and +0x4a0 from +0x258 and +0x260 plus +0x454 and +0x45c, copies +0x238 to +0x49c while +0x2f8 is zero, writes the float sums at +0x4a4, +0x4a8, and +0x4ac, stores +0x238 minus 2 at +0x2c4, and stores +0x4a8 plus +0x4c8 at +0x4bc"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "object_transform",
   "name": "object_transform",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.228850207990035,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:cae5d30ee825d71c29b1f15aa1214aff339da66aba04086bfd762464e98ca9a8",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 12.193998624992673,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 11,
-        "bytes_total": 168,
+        "bytes_equal": 8,
+        "bytes_total": 161,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 11,
-        "instructions_total": 36,
+        "instructions_equal": 8,
+        "instructions_total": 32,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x1cd44",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:d106d7b389f9355e77525918f2774e9f5f8819063acc51c988ebf4c05db98abd",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:dfd2ba75685ee11a77eb2503a03744cbdb5c961c2b7522c02ec74dbc8e7efeac",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:adc6e1e9d5741dad0f4bdd8e42f401ed3420e9bbc7724818bbb86acb8f29b7e1",
     "tool": "run.py"
   },

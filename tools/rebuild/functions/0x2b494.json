@@ -10,7 +10,7 @@
   "evidence": [
     {
       "kind": "note",
-      "text": "the original body at 0x2b494 holds 118 instructions and 457 bytes up to the ret at 0x2b65c; the next function starts at 0x2b660, so the store record keeps the 460-byte extent and sets no function size; the identity check uses 118 instructions"
+      "text": "the original body at 0x2b494 holds 118 instructions and 457 bytes over the full extent; the ret is at 0x2b65c; the next function starts at 0x2b660, so the store record keeps the 460-byte extent and sets no function size; the identity check uses 76 instructions"
     },
     {
       "kind": "note",
@@ -42,7 +42,7 @@
     },
     {
       "kind": "note",
-      "text": "the rebuilt module holds 400 bytes and 118 decoded instructions; the identity check stays open at 32 of 118 instructions and 21 of 400 bytes because V2 saves a different register set, uses another prologue order, keeps the record in ecx, and places the three float constants in the local data; the build and behavior checks pass, so the store records rebuilt"
+      "text": "the rebuilt module holds 274 bytes and 76 decoded instructions; the identity check stays open at 25 of 76 instructions and 17 of 274 bytes because V2 saves a different register set, uses another prologue order, keeps the record in ecx, and places the three float constants in the local data; the build and behavior checks pass, so the store records rebuilt"
     },
     {
       "kind": "command",
@@ -55,6 +55,14 @@
     {
       "kind": "finding",
       "text": "The map_object_finish module at 0x2b494"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "implementation": "c",
@@ -62,45 +70,35 @@
   "name": "map_object_finish",
   "notes": [],
   "object_offset": "0x1b494",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.53460204199655,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:0cf5df5f676847b364ef580b8585e2c765eef88c7336fcf64c54624c5ca45c6a",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.908761124999728,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
         "bytes_equal": 20,
-        "bytes_total": 400,
+        "bytes_total": 270,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 32,
-        "instructions_total": 118,
+        "instructions_equal": 20,
+        "instructions_total": 73,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x2b494",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:f69f50b9d25ad635ec0de8a5a796c60a3799de805f2b256e03fbccda0974d82b",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:defb87077e03b2e2820e29906bed7a8c324a8de39828daae8a802710de842255",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:09be81d92c26b87f46f9a00c0ba1e0e7d516aeb9a8df5a0af3720a6d0146d578",
     "tool": "run.py"
   },

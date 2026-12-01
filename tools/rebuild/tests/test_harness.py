@@ -9,6 +9,7 @@ import contextlib
 import io
 import json
 import os
+import json
 import sys
 import tempfile
 import unittest
@@ -43,6 +44,53 @@ class HarnessTestCase(unittest.TestCase):
         }
         base.update(overrides)
         return base
+
+    def write_recipe(self, directory: str, **overrides: object) -> Path:
+        path = Path(directory) / "recipe.json"
+        path.write_text(json.dumps(self.module(**overrides)))
+        return path
+
+    def test_load_recipe_reads_the_record(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = self.write_recipe(directory)
+            self.assertEqual(harness.load_recipe("free", path), self.module())
+
+    def test_load_recipe_rejects_a_name_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = self.write_recipe(directory, name="other")
+            with self.assertRaises(ValueError):
+                harness.load_recipe("free", path)
+
+    def test_parse_arguments_accepts_a_recipe(self) -> None:
+        arguments = [
+            "harness.py",
+            "build",
+            "--module",
+            "free",
+            "--recipe",
+            "recipe.json",
+        ]
+        with mock.patch.object(sys, "argv", arguments):
+            parsed = harness.parse_arguments()
+        self.assertEqual(parsed.recipe, Path("recipe.json"))
+
+    def test_main_passes_the_recipe_to_build(self) -> None:
+        arguments = [
+            "harness.py",
+            "build",
+            "--module",
+            "free",
+            "--recipe",
+            "recipe.json",
+        ]
+        with mock.patch.object(sys, "argv", arguments):
+            with mock.patch.object(harness, "command_build", return_value=0) as build:
+                code = harness.main()
+        self.assertEqual(code, 0)
+        build.assert_called_once()
+        called_name, called_args = build.call_args.args
+        self.assertEqual(called_name, "free")
+        self.assertEqual(called_args.recipe, Path("recipe.json"))
 
     def test_constants(self) -> None:
         self.assertEqual(
@@ -258,13 +306,13 @@ class HarnessTestCase(unittest.TestCase):
             "free.exe > free_out.txt\n",
         )
 
-    def test_missing_lines_accepts_lines_on_their_own(self) -> None:
+    def test_missing_lines_accepts_a_complete_line(self) -> None:
         text = "NULL\nDONE\nFREE\nAFTR\n"
         self.assertEqual(
             harness.missing_lines(["NULL", "DONE", "FREE", "AFTR"], text), []
         )
 
-    def test_missing_lines_accepts_embedded_suffix(self) -> None:
+    def test_missing_lines_requires_a_complete_line(self) -> None:
         expect = [
             "W 20 0F",
             "W 40 3F",
@@ -285,7 +333,18 @@ class HarnessTestCase(unittest.TestCase):
             "W 43 01\n"
             "W C0 01\n"
         )
-        self.assertEqual(harness.missing_lines(expect, text), [])
+        self.assertEqual(harness.missing_lines(expect, text), ["W 20 0F"])
+
+    def test_clear_output_removes_a_stale_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "out.txt"
+            path.write_text("stale\n")
+            harness.clear_output(path)
+            self.assertFalse(path.exists())
+
+    def test_clear_output_accepts_a_missing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            harness.clear_output(Path(directory) / "out.txt")
 
     def test_evidence_line(self) -> None:
         line = harness.evidence_line({"b": 2, "a": 1})
@@ -732,11 +791,16 @@ class LegacyEvidenceTestCase(unittest.TestCase):
         (harness.WORK_DIR / "free_out.txt").write_text("NULL\nDONE\nFREE\nAFTR\n")
         completed = harness.subprocess.CompletedProcess([], 0, "", "")
         output = io.StringIO()
+
+        def write_output(*_args, **_kwargs):
+            (harness.WORK_DIR / "free_out.txt").write_text("NULL\nDONE\nFREE\nAFTR\n")
+            return completed
+
         with mock.patch.object(
             harness.shutil, "which", return_value="/usr/bin/dosbox-x"
         ):
             with mock.patch.object(
-                harness.subprocess, "run", return_value=completed
+                harness.subprocess, "run", side_effect=write_output
             ):
                 with contextlib.redirect_stdout(output):
                     code = harness.command_run("free", False, self.arguments)

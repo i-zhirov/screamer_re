@@ -10,56 +10,68 @@
     {
       "kind": "note",
       "text": "the original at `0x2ecf8` holds 46 instructions and 127 bytes: it calls `pool_init` at `0x2f904`, allocates `count * 0x1c` bytes through `malloc` at `0xd1f25`, stores the pointer at `+0`, the cursor 0 at `+4`, and the count at `+8`, zeroes the block through `memset` at `0xd1ec0`, and returns the list pointer; a failed allocation stores the pointer 0 and the count 0"
+    },
+    {
+      "kind": "file",
+      "text": "tools/rebuild/list_create.asm"
+    },
+    {
+      "kind": "note",
+      "text": "the rebuilt body holds 46 of 46 instructions, 119 of 127 bytes, and 0 of 0 relocation slots equal; the assembly body keeps the original local numbering, the 81 ec 0c frame, the 6b 45 fc 1c and 6b 5d fc 1c record-size multiplies, the two store paths, the memset call, and the mov esp,ebp epilogue; the five differing operands are the call targets; the build and behavior checks pass, so the store records verified with the exact-relocations match"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
+  "implementation": "assembly",
   "module": "list_create",
   "name": "list_create",
-  "notes": [],
+  "notes": [
+    {
+      "date": "2026-11-15",
+      "text": "The named result `void *result; result = list; return result;` is rejected.  It gave the `different` match with 43 of 46 instructions and 94 of 127 bytes.  The kept source holds the first difference `instruction 7: byte 2: 0xf8 against 0xf4` and the idiom `local slot order`.  The original stack slots are `[ebp-8]` = `list`, `[ebp-4]` = `count`, and `[ebp-0xc]` = the return temporary.  The rebuilt stack slots are `[ebp-0xc]` = `list`, `[ebp-8]` = `count`, and `[ebp-4]` = the return temporary.  The behavior passes with the markers `0`, `1`, and `D`.  The cause is the compiler allocator local slot order, and that cause is an inference from the measured pair."
+    }
+  ],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.607060708003701,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:b47a79d7016acd6a899d67f0ba9851bffea9a676d626c2f3cc93fed320be1c99",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.551002042004257,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 4,
-        "bytes_total": 64,
-        "detail": "the instruction sequences differ",
-        "instructions_equal": 9,
-        "instructions_total": 26,
-        "verdict": "fail"
+        "bytes_equal": 119,
+        "bytes_total": 127,
+        "detail": "the instruction sequences match; the differing operands are the link-time addresses",
+        "instructions_equal": 46,
+        "instructions_total": 46,
+        "match": "exact-relocations",
+        "verdict": "pass"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x2ecf8",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:732d909d1c46a17e0b3504acd1080b6cf719ab6f8c2ddcd620fa712ea6618b25",
-    "source_digest": "sha256:e6d7ce3ad320b446cfedba2e42a2ef3475360f9a35a17a26b7706532de937e70",
+    "date": "2026-11-19",
+    "fingerprint": "sha256:042a6bc04539cb4dd4be97e943a64fa053b466dd4124f3f92e46a0e7fc1b63de",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "watcom10"
+    },
+    "source_digest": "sha256:d0ad330a3c20773a35e76e42d91f2856c0cbe2f2b58345410959ff6de01f00df",
     "tool": "run.py"
   },
   "role": "allocates the list records, stores the pointer, the cursor, and the count, and zeroes the block",
   "section": "Program functions",
   "size": 127,
-  "status": "rebuilt",
+  "status": "verified",
   "symbol": "list_create_"
 }

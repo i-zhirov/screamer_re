@@ -9,51 +9,49 @@
   "evidence": [
     {
       "kind": "note",
-      "text": "the original at `0x128e0` holds 42 instructions and 136 bytes up to the second error return and extends to `0x12c0b` (812 bytes): it sets `_DAT_00118e1c` to 0x102, calls `0x131a8`, sets `DAT_0011521c` to 0x1234 and `_DAT_0011cb14` to 1, clears five state globals, calls `0x13580` and `0x13540`, dispatches the game mode `DAT_0011d260` to the handlers `0x12c0c` for the modes 1 and 2, `0x12e18` for 4, `0x12d0c` for 0x10, `0x13120` for 0x20, `0x130a0` for 0x40, and `0x12f50` for 0x100, takes the default path `view_move(0, 0, 0)` at `0x1f94c` and `0x21da8(value ^ 1)` for every other mode including 3, then runs the frame setup and clears the state words"
+      "text": "the original at `0x128e0` holds 239 instructions and 810 bytes up to the second error return and extends to `0x12c0b` (812 bytes): it sets `_DAT_00118e1c` to 0x102, calls `0x131a8`, sets `DAT_0011521c` to 0x1234 and `_DAT_0011cb14` to 1, clears five state globals, calls `0x13580` and `0x13540`, dispatches the game mode `DAT_0011d260` to the handlers `0x12c0c` for the modes 1 and 2, `0x12e18` for 4, `0x12d0c` for 0x10, `0x13120` for 0x20, `0x130a0` for 0x40, and `0x12f50` for 0x100, takes the default path `view_move(0, 0, 0)` at `0x1f94c` and `0x21da8(value ^ 1)` for every other mode including 3, then runs the frame setup and clears the state words"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "race_session_start",
   "name": "race_session_start",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.144956874995842,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:050f03b43d73a68c9b97a04d6d2c9cdaaf07ce891eab8c01bc0dce8d817b59cc",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.151436957996339,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 12,
-        "bytes_total": 136,
+        "bytes_equal": 49,
+        "bytes_total": 561,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 13,
-        "instructions_total": 42,
+        "instructions_equal": 24,
+        "instructions_total": 138,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x128e0",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:a8a649b3de92e9b008968473c9fb013b9538ee6f4702956c05d13bc490f77cb9",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:60dd351660946898b7947a671db98d0009fe67384f1588ae4f632a5b103e06d7",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:14b91145762891fbc1feb2b0be981686dab2a26ee1cca8b3421055f7a6de59dd",
     "tool": "run.py"
   },

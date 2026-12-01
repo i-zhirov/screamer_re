@@ -1,60 +1,59 @@
 {
   "address": "0x4bf4b",
   "checks": [
-    "build",
-    "identity",
-    "behavior"
+    "identity"
   ],
   "confidence": "inferred",
   "evidence": [
     {
       "kind": "note",
       "text": "calls the DPMI INT 31h entry at `0xd4410` with the interrupt number, the register block, the result block, and the segment set, and returns the value from the result block"
+    },
+    {
+      "kind": "finding",
+      "text": "## The Phase A library modules match byte for byte"
+    },
+    {
+      "kind": "finding",
+      "text": "## The vesa_set_mode, memset_runtime, dpmi_call, and fprintf modules"
+    },
+    {
+      "kind": "command",
+      "text": "python3 tools/rebuild/library.py verify --address 0x4bf4b"
     }
   ],
+  "library": {
+    "file": "CLIB3R.LIB",
+    "module": "intx386",
+    "object_sha256": "sha256:e97edb0e81b87d0ac140e5495f2f97a552043b23f9c04388ca9185036d6a2ca7",
+    "sha256": "sha256:ea6f73080f9ea18825258369989f6e1d0b7abc7c3df05e4bb8f17a31a5cbdee8",
+    "symbol": "int386x_"
+  },
   "module": "dpmi_call",
   "name": "dpmi_call",
   "notes": [],
+  "provenance": "library",
   "result": {
     "checks": {
-      "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
-        "detail": "the output holds every marker",
-        "duration_s": 7.470863000009558,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:6196bbc7f5f83a431878e860b0e9f7e38b82125edc2f8256e9bb9f897f610d8f",
-        "verdict": "pass"
-      },
-      "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
-        "detail": "the module builds",
-        "duration_s": 9.909201832997496,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
-        "verdict": "pass"
-      },
       "identity": {
         "bytes_equal": 22,
         "bytes_total": 25,
         "detail": "the instruction sequences match; the differing operands are the link-time addresses",
         "instructions_equal": 14,
         "instructions_total": 14,
+        "match": "exact-relocations",
         "verdict": "pass"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x4bf4b",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:749daa0a8a64cb102fcabaa0997faa9acba7f54ccd5cb335de948163821b33c7",
-    "source_digest": "sha256:db6f512b0f9d42336f79fa0889e0e187f9725f0f142a3f64ca6140b043cf7aba",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:be9bfb2cfa3568da75bfa69135712154a214236ca43dcd3ebfc3953cd751745a",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
+    "source_digest": "sha256:f972e8b83c15776b78e5393917596e6518d2176f2e952a8c0550c418b9875fd8",
     "tool": "run.py"
   },
   "role": "calls the DPMI INT 31h entry at `0xd4410` with the interrupt number, the register block, the result block, and the segment set, and returns the value from the result block",

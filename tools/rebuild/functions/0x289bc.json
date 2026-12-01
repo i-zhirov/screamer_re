@@ -9,51 +9,49 @@
   "evidence": [
     {
       "kind": "note",
-      "text": "the original at 0x289bc holds 117 instructions and 415 bytes up to the ret at 0x28b5a. The first loop walks the signed source DAT_00102108 and stops at the first negative entry. A source entry with the value 0 or with a clear byte at DAT_00100002[i] clears the flag DAT_00120884[i] and moves the value into the queue DAT_0012082c through the count DAT_0012087c. The queue write also clears the next slot. A source entry above 0 with a set byte at DAT_00100002[i] sets the flag to 1 and waits. The count stops at 4, so the queue holds five entries. The second loop walks the nine 0x18-byte records at DAT_00102e04 with the five-byte key at +0, the value pointer at +0xc, the value at +0x10, and the xor flag at +0x14. It compares the low byte of each of the five queue entries and stops at a zero queue entry without a mismatch. It runs the record on a full match with a store or an xor through the pointer. It calls table_lookup at 0x1f718 with 8 and clears the count and the first queue entry. It clears the queue when all nine records mismatch."
+      "text": "the original at 0x289bc holds 117 instructions and 415 bytes over the full extent; the ret is at 0x28b5a. The first loop walks the signed source DAT_00102108 and stops at the first negative entry. A source entry with the value 0 or with a clear byte at DAT_00100002[i] clears the flag DAT_00120884[i] and moves the value into the queue DAT_0012082c through the count DAT_0012087c. The queue write also clears the next slot. A source entry above 0 with a set byte at DAT_00100002[i] sets the flag to 1 and waits. The count stops at 4, so the queue holds five entries. The second loop walks the nine 0x18-byte records at DAT_00102e04 with the five-byte key at +0, the value pointer at +0xc, the value at +0x10, and the xor flag at +0x14. It compares the low byte of each of the five queue entries and stops at a zero queue entry without a mismatch. It runs the record on a full match with a store or an xor through the pointer. It calls table_lookup at 0x1f718 with 8 and clears the count and the first queue entry. It clears the queue when all nine records mismatch."
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "overlay_queue_update",
   "name": "overlay_queue_update",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.369118709000759,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:2c8e2f1a974a19f953862ab112f4150fc590ad334188dc2a1cfea6c2f3a02f4e",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.443506249997881,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 14,
-        "bytes_total": 272,
+        "bytes_equal": 12,
+        "bytes_total": 267,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 19,
-        "instructions_total": 86,
+        "instructions_equal": 16,
+        "instructions_total": 84,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x289bc",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:9872a279e9b1030e8b787038672d8e5fcaa54a8d0e145b668068dee216b06d59",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:7dc482d085667feeb45f190d80a396d09a490ea83d5fe7c6498b603889ff7b6e",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:b7c69f701e0abc8857814a710dc330e83c72fdef9a861930a81f0c2a8db573b1",
     "tool": "run.py"
   },

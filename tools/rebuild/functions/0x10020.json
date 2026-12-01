@@ -14,52 +14,49 @@
     {
       "kind": "note",
       "text": "the original at `0x10020` holds 56 instructions and 194 bytes: the frame, the allocation of `0x4c` bytes, the list of `0x96` records at `DAT_000062ac`, the memory check against `0x61a800`, the two low-memory messages at object 3 offsets 4 and 0x29, `engine_init`, the `race_loop` and `frame_update` loop on `DAT_00007ed8`, the error path through `bios_video(3)`, `error_report`, and `exit`, `engine_shutdown`, and the cleanup"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
-  "implementation": "c",
   "module": "game_main",
   "name": "main",
   "notes": [],
   "object_offset": "0x20",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.10218679200625,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:40d4e49886a71b20d3ae74182196bc96da96fe9040eec36c977d1a030a823a0e",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.240528000009363,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 20,
-        "bytes_total": 189,
+        "bytes_equal": 38,
+        "bytes_total": 182,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 21,
-        "instructions_total": 55,
+        "instructions_equal": 9,
+        "instructions_total": 51,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x10020",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:202c600f5b6e6101dacb7713abd04ea6466c976be2d4de7deadd8484273a4cc3",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:f7933fda226326ad42b2e8ca257ab476bb328e4f61d3e9a21462577ac6e7540d",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:fc4fc31170526e3457fdf63d42abd2507fb33ba0a1fdc8881c73aab3ca9c7cd0",
     "tool": "run.py"
   },

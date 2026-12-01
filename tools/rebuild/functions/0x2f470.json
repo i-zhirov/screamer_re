@@ -10,50 +10,48 @@
     {
       "kind": "note",
       "text": "the original at `0x2f470` holds 47 instructions and 126 bytes: it selects the 0x1c-byte record at `*resource + index * 0x1c`, reads the address at `+0x10`, calls `0x2f40b` when the flag bit 0 at `+0x18` is set and `memory_free` at `0x2f205` otherwise, and returns -1 on a non-zero free result and 0 on success"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "resource_free",
   "name": "resource_free",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.5911577500082785,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:40d4e49886a71b20d3ae74182196bc96da96fe9040eec36c977d1a030a823a0e",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.454979124988313,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
         "bytes_equal": 0,
-        "bytes_total": 55,
+        "bytes_total": 48,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 2,
-        "instructions_total": 23,
+        "instructions_equal": 3,
+        "instructions_total": 20,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x2f470",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:cd61ab49f712c7b63f0c8517bf5674db0b7cee0e40a49b1fd13654d650776afa",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:e61d932506a4d35dc3fa73c988e57b099ec7ecc0e1614d6261a8a8fd18bbbcfd",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:a6e644dad377e4b25d0f70cc79c7a53bdc20dfc59812338156de549fa2673cb0",
     "tool": "run.py"
   },

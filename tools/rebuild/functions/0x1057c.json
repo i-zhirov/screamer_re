@@ -26,7 +26,7 @@
     },
     {
       "kind": "note",
-      "text": "the original body at 0x1057c holds 154 instructions and 483 bytes up to the ret at 0x1075e; the next function starts at 0x1075f, so the store record keeps the 483-byte extent and sets no function size; the identity check uses 154 instructions"
+      "text": "the original body at 0x1057c holds 153 instructions and 481 bytes over the full extent; the ret is at 0x1075e; the next function starts at 0x1075f, so the store record keeps the 483-byte extent and sets no function size; the identity check uses 145 instructions"
     },
     {
       "kind": "note",
@@ -54,7 +54,15 @@
     },
     {
       "kind": "note",
-      "text": "the rebuilt module holds 533 bytes and 154 decoded instructions; the identity check stays open at 27 of 154 instructions, 25 of 483 bytes, and 2 of 54 relocation slots because V2 pushes esi, edi, and ebp and makes a stack frame instead of pushal, keeps the loop cursors in stack slots, computes the cell offset with lea, and uses another register order; the build and behavior checks pass, so the store records rebuilt"
+      "text": "the rebuilt module holds 505 bytes and 145 decoded instructions; the identity check stays open at 24 of 145 instructions, 15 of 481 bytes, and 2 of 54 relocation slots because V2 pushes esi, edi, and ebp and makes a stack frame instead of pushal, keeps the loop cursors in stack slots, computes the cell offset with lea, and uses another register order; the build and behavior checks pass, so the store records rebuilt"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "implementation": "c",
@@ -62,45 +70,35 @@
   "name": "radar_world_draw",
   "notes": [],
   "object_offset": "0x57c",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.142076040996471,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:310f363dcbf474d7ffadb7694f26bf7b29ae157ed1e7e9403c9fc11152f5aa75",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.086411666008644,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 24,
-        "bytes_total": 483,
+        "bytes_equal": 17,
+        "bytes_total": 481,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 27,
-        "instructions_total": 154,
+        "instructions_equal": 24,
+        "instructions_total": 152,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x1057c",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:079be31c52e05c6a6074408a11c072b46577d05243b3ae898814f5b45dcccad2",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:45e91349e9fbe0a9f4b73c780e58c20cea387ed08572e7ffcb45ce0a14d059b0",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "watcom10"
+    },
     "source_digest": "sha256:0cf8cc9769a6b2b6fdb91fecf20a864b6ceb7197afbf3dedb499ee461e08cfbd",
     "tool": "run.py"
   },

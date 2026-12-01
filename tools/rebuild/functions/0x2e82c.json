@@ -30,51 +30,49 @@
     {
       "kind": "note",
       "text": "the input word DAT_00118e1c gates the save: the bits 0x1020 return before any table write"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "race_record_save",
   "name": "race_record_save",
   "notes": [],
   "object_offset": "0x1e82c",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.671032334008487,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:6ccd1f34c2ff57f0e6e14c09d455ce1e341c7a12d6e709f04287c7adc1711e70",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.531021750008222,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 16,
-        "bytes_total": 494,
+        "bytes_equal": 23,
+        "bytes_total": 473,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 33,
-        "instructions_total": 159,
+        "instructions_equal": 22,
+        "instructions_total": 151,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x2e82c",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:f666051c90a48f9951f0cfeb4ec25ad45fbd048ff26fc94241862d87d03201e0",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:756483a191abb60e651b66c129b32e7c234b99fd41b72f93f56f6f38f6e7f619",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:26f5db813b670b30a691a6e50bcae9b999e581b13790427d4e34c0ea832026e1",
     "tool": "run.py"
   },

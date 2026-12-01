@@ -14,36 +14,28 @@
     {
       "kind": "note",
       "text": "the original at 0x21e6c holds 53 instructions and 202 bytes: the frame, the 0xc-byte local area, the guard on the time base below zero, the three scaled values with the helper at 0x4d9f4, the view_move call at 0x1f94c, the video_present call at 0x27ec8, the advance by DAT_00118e08 times the 2.0 constant at 0x100d51, and the wrap at 1.0 that sets the time base to -1.0"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "motion_update",
   "name": "motion_update",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.557239707995905,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:cae5d30ee825d71c29b1f15aa1214aff339da66aba04086bfd762464e98ca9a8",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.77997662499547,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
@@ -52,12 +44,18 @@
         "detail": "the instruction sequences differ",
         "instructions_equal": 31,
         "instructions_total": 48,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x21e6c",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:2aec948a9391a802b3fb416f7cccd1c2263086d0721e1178d7404021f731873f",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:9a1264a4ad4aa7b9425160ca75a61064d79debf9de46f669fe45fb862fab0ef7",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:18917b63acb1fd240c79bd7b51748ba4efc73d8d321c9b68ab61271e1a6006d5",
     "tool": "run.py"
   },

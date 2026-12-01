@@ -18,50 +18,48 @@
     {
       "kind": "note",
       "text": "the harness covers the accelerate branch, both clamps, the brake set and no-set paths, the equal-speed path, the inactive mode, and the negative-throttle bound; the behavior check passes"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "object_drive_step",
   "name": "object_drive_step",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.271483667005668,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:310f363dcbf474d7ffadb7694f26bf7b29ae157ed1e7e9403c9fc11152f5aa75",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 12.263655875009135,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
         "bytes_equal": 15,
-        "bytes_total": 212,
+        "bytes_total": 211,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 7,
-        "instructions_total": 57,
+        "instructions_equal": 10,
+        "instructions_total": 54,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x1cee0",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:f9afdc41fad9a527f96bd59b7f72313648351b44a24b07d1fabe86c6520a37ca",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:0253555f919b130f3d529957ef7adf031c99c7b3a392aaa23b6d0c43df35b81e",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "watcom10"
+    },
     "source_digest": "sha256:ffc089210aceccfa17bc62b4a0ddb0256e8e488b548cc5714a8809684b23ccd3",
     "tool": "run.py"
   },

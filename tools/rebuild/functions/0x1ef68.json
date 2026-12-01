@@ -10,7 +10,7 @@
   "evidence": [
     {
       "kind": "note",
-      "text": "the original body at 0x1ef68 holds 117 instructions and 415 bytes up to the ret at 0x1f106; the next function starts at 0x1f108, so the store record keeps the 416-byte extent and sets no function size; the identity check uses 117 instructions"
+      "text": "the original body at 0x1ef68 holds 117 instructions and 415 bytes over the full extent; the ret is at 0x1f106; the next function starts at 0x1f108, so the store record keeps the 416-byte extent and sets no function size; the identity check uses 77 instructions"
     },
     {
       "kind": "note",
@@ -58,7 +58,15 @@
     },
     {
       "kind": "note",
-      "text": "the rebuilt module holds 117 decoded instructions and 383 bytes; the identity check stays open at 22 of 117 instructions and 11 of 386 bytes, and 0 of 32 relocation slots match, because V2 saves ebx, ecx, and edx, keeps the body in ecx and the part in ebx, computes the entry offset with imul, keeps the record in edx, and reads the constants through near data operands; the build and behavior checks pass, so the store records rebuilt"
+      "text": "the rebuilt module holds 77 decoded instructions and 277 bytes; the identity check stays open at 19 of 77 instructions and 10 of 277 bytes, and 0 of 32 relocation slots match, because V2 saves ebx, ecx, and edx, keeps the body in ecx and the part in ebx, computes the entry offset with imul, keeps the record in edx, and reads the constants through near data operands; the build and behavior checks pass, so the store records rebuilt"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "implementation": "c",
@@ -66,45 +74,35 @@
   "name": "traffic_object_link",
   "notes": [],
   "object_offset": "0xef68",
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.719896291004261,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:2c8e2f1a974a19f953862ab112f4150fc590ad334188dc2a1cfea6c2f3a02f4e",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.684816875000251,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 12,
-        "bytes_total": 386,
+        "bytes_equal": 10,
+        "bytes_total": 277,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 22,
-        "instructions_total": 117,
+        "instructions_equal": 19,
+        "instructions_total": 77,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x1ef68",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:e8768beed98e7d9a149ee2d06a22dec30f375ac25d18ab97605ab877b05bf3dc",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:5d57131c78afb73f8f98e70b8b092203d89a594ad2707089448cc68111788ca5",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:c33b1db480fd9d60192d1fd68ad64acab7c581dd4e70f8f8ad786b3ee5586a5a",
     "tool": "run.py"
   },

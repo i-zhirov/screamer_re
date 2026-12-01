@@ -14,15 +14,13 @@
   },
   "sources": [
     {
-      "compiler": "wcc386",
-      "file": "race_cleanup.c",
-      "flags": [
-        "-of+"
-      ]
+      "compiler": "wasm",
+      "file": "race_cleanup.asm"
     },
     {
       "compiler": "wcc386",
       "file": "race_cleanup_main.c"
     }
-  ]
+  ],
+  "toolchain": "v2"
 }

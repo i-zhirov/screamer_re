@@ -10,56 +10,68 @@
     {
       "kind": "note",
       "text": "the original at `0x2f904` holds 44 instructions and 129 bytes: it sets `0x0500` at result word 0, sets the result buffer to `pool + 0x1c` at word 5, fills the segment set through `dpmi_fill_regs` at `0x4bf23`, runs the interrupt 0x31 call through `dpmi_call` at `0x4bf4b`, returns 1 on a non-zero status, multiplies the field at `pool + 0x24` by 4096, multiplies the field at `pool + 0x3c` by 4096 when it is positive and sets it to 0 otherwise, and returns 0"
+    },
+    {
+      "kind": "file",
+      "text": "tools/rebuild/pool_init.asm"
+    },
+    {
+      "kind": "note",
+      "text": "the rebuilt body holds 44 of 44 instructions, 123 of 129 bytes, and 0 of 0 relocation slots equal; the assembly body keeps the original local numbering, the 81 ec 30 frame, the 0x0500 request, the pool+0x1c result buffer, the two DPMI calls, the 0x24 and 0x3c page shifts, and the mov esp,ebp epilogue; the six differing bytes are the call operands; the build and behavior checks pass, so the store records verified with the exact-relocations match"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
+  "implementation": "assembly",
   "module": "pool_init",
   "name": "pool_init",
-  "notes": [],
+  "notes": [
+    {
+      "date": "2026-11-15",
+      "text": "The struct local `struct dpmi_block regs;` is rejected: it gave the `same-shape` match with 44 of 44 instructions and 107 of 129 bytes, the same as the kept source, so the tie keeps the two-array form. The kept source holds the recorded first difference `instruction 8: byte 2: 0xfc against 0xf8` and the idiom `local slot order`. The original stack slot layout is `[ebp-4]` = the argument `pool`, `[ebp-8]` = the return temporary, `[ebp-0xc]` = the `block[6]` status, `[ebp-0x10]` = `block[5]`, `[ebp-0x24]` = `block[0]`, and `[ebp-0x30]` = the `segments` base. The rebuilt stack slot layout is `[ebp-4]` = the return temporary, `[ebp-8]` = the argument `pool`, `[ebp-0x14]` = the `segments` base, `[ebp-0x18]` = the `block[6]` status, `[ebp-0x1c]` = `block[5]`, and `[ebp-0x30]` = `block[0]`. The cause is `the compiler allocator local slot order`, and that cause is an inference from the measured pair."
+    }
+  ],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.734443375011324,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:cae5d30ee825d71c29b1f15aa1214aff339da66aba04086bfd762464e98ca9a8",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 10.38593075000972,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:ca3171b55aa806f0538d21aeac9daa31d5ff613aa972cdcb99cc85e40a1302ad",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 3,
-        "bytes_total": 103,
-        "detail": "the instruction sequences differ",
-        "instructions_equal": 19,
-        "instructions_total": 42,
-        "verdict": "fail"
+        "bytes_equal": 123,
+        "bytes_total": 129,
+        "detail": "the instruction sequences match; the differing operands are the link-time addresses",
+        "instructions_equal": 44,
+        "instructions_total": 44,
+        "match": "exact-relocations",
+        "verdict": "pass"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x2f904",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:86a2485b4c6ac0e8ba7690d651f34640c34e53a3375da63a30670586a5686290",
-    "source_digest": "sha256:4b8e664b170495543fdc239f80b1406d8c8270b9b863b8e9f05b6d8534c02b1d",
+    "date": "2026-11-19",
+    "fingerprint": "sha256:38ecec6cdfaae1d5e3bef7b81b744156792a4950804ae68654b577fdf4b0e796",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "watcom10"
+    },
+    "source_digest": "sha256:141cd406f5587ed3368e5e0cc7f586225d8a745896563f24ad34d2d69067b107",
     "tool": "run.py"
   },
   "role": "queries the free memory through DPMI function 0x0500 and converts the page counts to bytes",
   "section": "The resource layer",
   "size": 129,
-  "status": "rebuilt",
+  "status": "verified",
   "symbol": "pool_init_"
 }

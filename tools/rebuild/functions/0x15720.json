@@ -14,36 +14,28 @@
     {
       "kind": "note",
       "text": "the body at `0x15720` holds 55 instructions and 152 bytes: the frame, the outer loop over 50 rows, the inner loop over 100 columns, the row base `0x80e8 + 400 * i`, the ramp value `j * 0.005f + 0.5`, the exponent `50.0 / (i + 1)`, the call at `0xc21e2`, the float store, and the epilogue. The `fadd qword ptr [0x66e]` reads the double 0.5 and the `fdivr qword ptr [0x676]` reads the double 50.0. The call at `0xc21e2` reaches the power routine at `0xc20a6`, which uses `fyl2x` and the `f2xm1` loop at `0xc21bf`; the rebuild calls `pow` and keeps the identity open because the shared toolchain differs"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "palette_build",
   "name": "palette_build",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 8.163684999992256,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:40d4e49886a71b20d3ae74182196bc96da96fe9040eec36c977d1a030a823a0e",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.19768329198996,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
@@ -52,12 +44,18 @@
         "detail": "the instruction sequences differ",
         "instructions_equal": 5,
         "instructions_total": 40,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x15720",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:2552ebdde114e0f37bdfb3588e5fe5b4f02b043da846b79bc7fc516be309c104",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:f5e025d00490b5d57f67533e5ba813cac77d4290c7325e5e3285533262234f11",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:080ac19ccf386b69772c55e5dd39616aa13e456099031760909e8a3067e7f8ac",
     "tool": "run.py"
   },

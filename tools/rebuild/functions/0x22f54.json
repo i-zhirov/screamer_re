@@ -14,36 +14,28 @@
     {
       "kind": "note",
       "text": "the original at 0x22f54 holds 64 instructions and 228 bytes: the five register saves, the frame, the four-byte local area, the two float copies at +0x00 and +0x04, the six signed 16-bit copies at +0x08 through +0x12, the index advance at DAT_00118e64, the wrap test against DAT_00118e68, and the second-marker update at DAT_00118e70; the behavior check passes; the identity check stays open because the register saves and the record address differ"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "replay_write",
   "name": "replay_write",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.553890416995273,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:40d4e49886a71b20d3ae74182196bc96da96fe9040eec36c977d1a030a823a0e",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.00154970800213,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
@@ -52,12 +44,18 @@
         "detail": "the instruction sequences differ",
         "instructions_equal": 24,
         "instructions_total": 58,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x22f54",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:38261bab4ba1caa05741d6e55b123490bd97d4b0091f3369615b308a6cebad39",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:9a1357808ddb33e6906c64ac002a6a9103cf600370b677306348e9203f3cdf71",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:9262e232b6a3c5517f7c5856ff6de9cbdead3493c6eec3fc94ba0b85ffdeb9c3",
     "tool": "run.py"
   },

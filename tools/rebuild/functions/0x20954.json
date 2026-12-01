@@ -9,51 +9,49 @@
   "evidence": [
     {
       "kind": "note",
-      "text": "the original at 0x20954 holds 134 instructions and 454 bytes up to the ret at 0x20b19; the flag DAT_0010cf58 gates the loop; the loop walks DAT_0010f178 records of 0xbc bytes at DAT_0010f180; a record runs when both absolute position differences from DAT_00113ccc and DAT_00113cd0 stay below 0xcb20, or when the argument is not zero; a running record calls 0x22378 when the argument is not zero, calls 0x20b1c with the +0xc float scaled by DAT_00118e04, copies +0x78 to +0x30, copies +0x54, +0x58, and +0x5c to +0x20, +0x24, and +0x28, writes them to the target record from the pointer table DAT_0010653c at +8, +0xc, and +0x10, scales the floats at +0x2c, +0x30, and +0x34 by 1024.0 / pi and masks with 0x7ff into +0x14, +0x18, and +0x1c, and calls 0x21b9c with the record and with 1 when the argument is zero"
+      "text": "the original at 0x20954 holds 134 instructions and 454 bytes over the full extent; the ret is at 0x20b19; the flag DAT_0010cf58 gates the loop; the loop walks DAT_0010f178 records of 0xbc bytes at DAT_0010f180; a record runs when both absolute position differences from DAT_00113ccc and DAT_00113cd0 stay below 0xcb20, or when the argument is not zero; a running record calls 0x22378 when the argument is not zero, calls 0x20b1c with the +0xc float scaled by DAT_00118e04, copies +0x78 to +0x30, copies +0x54, +0x58, and +0x5c to +0x20, +0x24, and +0x28, writes them to the target record from the pointer table DAT_0010653c at +8, +0xc, and +0x10, scales the floats at +0x2c, +0x30, and +0x34 by 1024.0 / pi and masks with 0x7ff into +0x14, +0x18, and +0x1c, and calls 0x21b9c with the record and with 1 when the argument is zero"
+    },
+    {
+      "kind": "finding",
+      "text": "## Program map"
+    },
+    {
+      "kind": "finding",
+      "text": "## Function names"
     }
   ],
   "module": "opponent_update",
   "name": "opponent_update",
   "notes": [],
+  "provenance": "game",
   "result": {
     "checks": {
       "behavior": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the output holds every marker",
-        "duration_s": 7.57624824999948,
-        "engine": "qemu",
-        "exit_code": 0,
-        "extender_digest": "sha256:87cb2fb20a83adde247e08b2dd98c3001392e7f5cca1faa17277ccd75186b919",
-        "image": "screamer-run:1",
-        "image_digest": "sha256:05e905e4d23f3a357846a4688b1edaff645164480544ba6323b479d2824fd018",
-        "output_sha256": "sha256:e2945dc72b473ea054d307484ebf5230cfe83110cec3ee6ca531368695cb1c32",
         "verdict": "pass"
       },
       "build": {
-        "agent_version": "0.1.5",
-        "backend": "dosker",
         "detail": "the module builds",
-        "duration_s": 11.01806408300763,
-        "engine": "qemu",
-        "exit_code": 0,
-        "image": "freedos:1.3",
-        "image_digest": "sha256:9cc14b553410997a4ab0e313369dedaea573af387bb58ceab61cceade3a42c4f",
-        "output_sha256": "sha256:00acd153d3f5e3db63ed7762c72816c9b681593ef30d44b01d2134ce5c960cfb",
         "verdict": "pass"
       },
       "identity": {
-        "bytes_equal": 15,
-        "bytes_total": 327,
+        "bytes_equal": 12,
+        "bytes_total": 323,
         "detail": "the instruction sequences differ",
-        "instructions_equal": 14,
-        "instructions_total": 94,
+        "instructions_equal": 20,
+        "instructions_total": 91,
+        "match": "different",
         "verdict": "fail"
       }
     },
     "command": "python3 tools/rebuild/run.py run --function 0x20954",
-    "date": "2026-11-25",
-    "fingerprint": "sha256:899b8201b55b718b5e873d3dc62e16cac355c007edf56eddd4c0ba2553ff70e6",
+    "date": "2026-11-15",
+    "fingerprint": "sha256:1287940c706b26baec7d619a24e8f1d7f34f4b669ef0402b7127b45b59379814",
+    "mode": {
+      "runtime": "run",
+      "strict": true,
+      "toolchain": "v2"
+    },
     "source_digest": "sha256:63ab9b297c9ede7dafd3536331b6293562414e0b61c22296a068d83e486ae389",
     "tool": "run.py"
   },
