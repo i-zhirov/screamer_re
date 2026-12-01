@@ -393,11 +393,14 @@ through the store.
   V2 and 10.0a toolchains, the extender, and the pinned tools; the Linux asset
   also holds the DOSBox-X data, and the job links it at `/usr/share/dosbox-x`,
   installs the DOSBox-X runtime libraries, and sets the SDL dummy video and audio
-  drivers.  The owner seals and publishes the assets with
-  `tools/ci/publish_ci_inputs.sh`.  A fork pull request gets no secret, so
-  the Linux job skips it.  The Linux job writes `work/ci/parity.json` with the
-  ratio, and the macOS nightly writes `work/ci/macos.json` with the record-run
-  verdict and no ratio.
+  drivers.  The Linux job installs capstone 5.0.9 from source, because the
+  identity check loads it through `ctypes`, and the parity measure passes each
+  log to `check_record_run.sh --allow-failures`, so the known compatibility
+  failures do not block the DOSker run.  The owner seals and publishes the
+  assets with `tools/ci/publish_ci_inputs.sh`.  A fork pull request gets no
+  secret, so the Linux job skips it.  The Linux job writes `work/ci/parity.json`
+  with the ratio, and the macOS nightly writes `work/ci/macos.json` with the
+  record-run verdict and no ratio.
 - Stage 12 checks the program-map tables and the call graph for drift.  The
   call graph check needs capstone and the original executable.
 - The identity gate has two modes.  The default gate accepts the three

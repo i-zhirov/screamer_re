@@ -20437,12 +20437,21 @@ temporary `-od` recipe.
   `python3 tools/rebuild/run.py run --all --skip-unchanged --backend legacy
   --original "$GAME_DIR/STARTH.EXE"` and the same command with `--backend
   dosker`.
-- Unknown: the first `dosker-linux` run has not happened, so this finding
-  holds no measured time.  The measured values come from
-  `work/ci/parity.json` and the `dosker-parity` artifact.
-- Decision: record the method only.  Do not put a value from another host in
-  this finding.
-- Open question: none.
+- Observation: run `46514675914` on `linux-x86_64` completed `success` and
+  wrote `work/ci/parity.json` with `docker_s` 3298.0, `dosker_s` 5221.0,
+  `ratio` 1.5830806549423893, `verdict` `pass`, and `qemu`
+  `QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.3)`.
+- Observation: the parity measure passed each log to
+  `check_record_run.sh --allow-failures`; both runs printed
+  `check_record_run: acceptable`.  The allowed mode accepts the 250 known
+  compatibility identity failures.
+- Evidence: the `dosker-parity` artifact of run `46514675914`,
+  `work/ci/parity.json`, and the step log lines `check_record_run: acceptable`
+  and `parity: pass ratio 1.5830806549423893`.  Commands:
+  `gh run download 46514675914 --repo i-zhirov/screamer_re -n dosker-parity`;
+  `cat work/ci/parity.json`.
+- Open question: the macOS record is not measured yet; the nightly has not
+  produced `work/ci/macos.json`.
 
 ## The CI reuses the DOS/4G 2.01a extender from the encrypted asset
 

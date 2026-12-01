@@ -229,10 +229,18 @@ coverage verdict `unmodeled` and the gate verdict `known-gap`.  The gate accepts
 only a compare exit 1.  A coverage verdict `different`, a coverage verdict
 `absent`, or a compare exit 2 is an error.
 
+## Recorded results
+
+| Check | Host | Date | Command | Result | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| Docker and DOSker parity | `linux-x86_64` | 2026-12-01 | `run.py run --all --skip-unchanged` | `docker_s` 3298.0, `dosker_s` 5221.0, `ratio` 1.583, `verdict` `pass`, `qemu` 10.2.1 | `dosker-parity` artifact of run `46514675914`, `work/ci/parity.json` |
+
+The macOS record row follows the first `dosker-macos-nightly` run.
+
 ## Recorded value sources
 
 The values come from the first `dosker-linux` run and the `dosker-parity`
-artifact.  They are not in this page before that run.
+artifact.  The table maps each field to its source.
 
 | Value | Source in `work/ci/parity.json` |
 | --- | --- |
