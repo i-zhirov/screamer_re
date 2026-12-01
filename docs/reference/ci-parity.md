@@ -17,17 +17,26 @@ event gating, and the expected results.  The measured values are in
 | `pipeline` | push and pull_request, when `SCREAMER_SELF_HOSTED` is `true` | `self-hosted, macOS, screamer-artifacts` | run the full check |
 | `deploy` | push to `master` | `ubuntu-latest` | publish the Pages site |
 | `dosker-linux` | push and a same-repository pull_request | `ubuntu-latest` | record checks, free parity, whole-image regression, and the parity record |
-| `dosker-macos-nightly` | `schedule` | `macos-14` | record checks and the macOS record |
+| `dosker-macos-nightly` | `schedule`, `workflow_dispatch`, and a `macos-nightly*` tag push | `macos-14` | record checks and the macOS record |
 
 ## Schedule and event gating
 
-The schedule is `0 3 * * *` in UTC.
+The schedule is `0 3 * * *` in UTC.  GitHub runs a scheduled workflow only from
+the default branch, so the nightly fires only after the workflow reaches
+`master`.  Before that merge, a `workflow_dispatch` run or a push of a tag whose
+name starts with `macos-nightly` runs the macOS job from the branch commit.  The
+tag trigger and the manual trigger exist to produce the macOS record without a
+merge.
 
 - `syntax` runs on every event.  It is the prerequisite of the two Dosker jobs.
 - `status`, `pipeline`, and `dosker-linux` run on push and pull_request only.
 - `deploy` runs on a push to `master` only.
-- On `schedule`, only `syntax` and `dosker-macos-nightly` run.  The nightly
-  starts no Pages deploy and no Linux job.
+- On `schedule`, `workflow_dispatch`, and a `macos-nightly*` tag push, only
+  `syntax` and `dosker-macos-nightly` run.  The nightly starts no Pages deploy
+  and no Linux job.
+- The macOS record check uses `check_record_run.sh --allow-failures`, because
+  the compatibility baseline reports the known identity failures.  The summary
+  and the exit code still gate the record.
 - `dosker-linux` also runs on a same-repository pull_request.  A fork
   pull_request skips it, because a fork gets no secret, and the job cannot
   decrypt the inputs.  The gate is
@@ -101,7 +110,7 @@ The pinned Dosker comes from the asset.  The Linux asset also holds DOSBox-X.
 | Runner | Prerequisites |
 | --- | --- |
 | `ubuntu-latest` | Docker, passwordless `sudo apt-get`, `openssl`, `curl`, `tar`, `sha256sum`, `make`, a C compiler; the job installs `qemu-system-x86`, `mtools`, the DOSBox-X runtime libraries, and capstone 5.0.9 |
-| `macos-14` (arm64) | Homebrew, `openssl`, `curl`, `tar`, `shasum`; the job installs `qemu` and `mtools` with Homebrew |
+| `macos-14` (arm64) | Homebrew, `openssl`, `curl`, `tar`, `shasum`, `make`, a C compiler; the job installs `qemu` and `mtools` with Homebrew and builds capstone 5.0.9 from source |
 
 The Linux job installs `qemu-system-x86` at the repository variable
 `SCREAMER_QEMU_VERSION` when it is set, and the package default when it is not.

@@ -20547,3 +20547,27 @@ temporary `-od` recipe.
   `grep -n '0x10020' docker.txt`; `grep -n 'records:' docker.txt`.
 - Open question: the behavior-output mismatch (`the output lacks '0'`) stays
   open.
+
+## The macOS nightly needs a non-default-branch trigger
+
+- Observation: `gh run list --event schedule` reports no run, and no
+  `dosker-macos` artifact exists.
+- Observation: the repository default branch is `master`.  The workflow on
+  `master` has only `push` and `pull_request`; it has no `schedule`, no
+  `dosker-macos-nightly` job, and no `macos-14` runner.  The schedule and the
+  macOS job exist only on `dosker-integration`.
+- Inference: GitHub runs a scheduled workflow only from the default branch.
+  The `0 3 * * *` schedule on `dosker-integration` never fires, so the macOS
+  job never runs and never writes `work/ci/macos.json`.  The job also lacked
+  capstone and used the strict record gate, so a branch run would report
+  `0/0` and `verdict fail`.
+- Observation: the workflow now adds `workflow_dispatch`, a macOS job
+  condition for a `macos-nightly*` tag push, a capstone 5.0.9 install, and
+  `check_record_run.sh --allow-failures` for the macOS record.  The tag and the
+  dispatch run the job from the branch commit before the merge; the schedule
+  fires only after the merge to `master`.
+- Evidence: `gh run list --repo i-zhirov/screamer_re --workflow pipeline
+  --event schedule`; `git show origin/master:.github/workflows/pipeline.yml`;
+  `grep -n 'schedule\|dosker-macos\|macos-14' /tmp/master-pipeline.yml`.
+- Open question: the macOS record waits for the first tag or dispatch run, and
+  the nightly schedule waits for the merge to `master`.
