@@ -384,7 +384,7 @@ through the store.
   image check, and the compatibility image fails it.
 - The CI `dosker-linux` job runs the record checks, the free parity, and the
   image regression on Linux x86_64 on `ubuntu-latest`, and
-  `dosker-macos-nightly` runs the record checks on macOS arm64 on `macos-14` at
+  `dosker-macos-nightly` runs the record checks on macOS arm64 on `macos-15` at
   03:00 UTC.  Both decrypt one encrypted release asset per platform with the
   `SCREAMER_CI_PASSPHRASE` repository secret, restore the image store, and
   delete the decrypted game in an `if: always()` step.  Both link the default

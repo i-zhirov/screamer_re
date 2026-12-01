@@ -20566,6 +20566,11 @@ temporary `-od` recipe.
   `check_record_run.sh --allow-failures` for the macOS record.  The tag and the
   dispatch run the job from the branch commit before the merge; the schedule
   fires only after the merge to `master`.
+- Observation: the first tag run, `46661021320`, cancelled the macOS job
+  before any step.  The job annotation is
+  `The configuration 'macos-14-arm64-us-default' is not supported`.  The job
+  now uses the `macos-15` arm64 label, because macOS 14 is not available on the
+  runner.
 - Evidence: `gh run list --repo i-zhirov/screamer_re --workflow pipeline
   --event schedule`; `git show origin/master:.github/workflows/pipeline.yml`;
   `grep -n 'schedule\|dosker-macos\|macos-14' /tmp/master-pipeline.yml`.

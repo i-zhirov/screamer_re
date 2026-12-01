@@ -299,7 +299,7 @@ jobs:
     # The macOS arm64 run stays a nightly job.  A public runner has no game, so
     # the job decrypts the macOS input asset with the repository secret.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/macos-nightly'))
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

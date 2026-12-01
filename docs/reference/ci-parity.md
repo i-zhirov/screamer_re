@@ -17,7 +17,7 @@ event gating, and the expected results.  The measured values are in
 | `pipeline` | push and pull_request, when `SCREAMER_SELF_HOSTED` is `true` | `self-hosted, macOS, screamer-artifacts` | run the full check |
 | `deploy` | push to `master` | `ubuntu-latest` | publish the Pages site |
 | `dosker-linux` | push and a same-repository pull_request | `ubuntu-latest` | record checks, free parity, whole-image regression, and the parity record |
-| `dosker-macos-nightly` | `schedule`, `workflow_dispatch`, and a `macos-nightly*` tag push | `macos-14` | record checks and the macOS record |
+| `dosker-macos-nightly` | `schedule`, `workflow_dispatch`, and a `macos-nightly*` tag push | `macos-15` | record checks and the macOS record |
 
 ## Schedule and event gating
 
@@ -110,7 +110,7 @@ The pinned Dosker comes from the asset.  The Linux asset also holds DOSBox-X.
 | Runner | Prerequisites |
 | --- | --- |
 | `ubuntu-latest` | Docker, passwordless `sudo apt-get`, `openssl`, `curl`, `tar`, `sha256sum`, `make`, a C compiler; the job installs `qemu-system-x86`, `mtools`, the DOSBox-X runtime libraries, and capstone 5.0.9 |
-| `macos-14` (arm64) | Homebrew, `openssl`, `curl`, `tar`, `shasum`, `make`, a C compiler; the job installs `qemu` and `mtools` with Homebrew and builds capstone 5.0.9 from source |
+| `macos-15` (arm64) | Homebrew, `openssl`, `curl`, `tar`, `shasum`, `make`, a C compiler; the job installs `qemu` and `mtools` with Homebrew and builds capstone 5.0.9 from source |
 
 The Linux job installs `qemu-system-x86` at the repository variable
 `SCREAMER_QEMU_VERSION` when it is set, and the package default when it is not.
