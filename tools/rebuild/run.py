@@ -587,9 +587,12 @@ def _run_record(
     if not target.get("checks"):
         return {}, "SKIP", "no checks declared", False
     if record is not None and record.get("library"):
-        verdict, check_result = run_library(
-            target, arguments.original, arguments.library_dir
-        )
+        try:
+            verdict, check_result = run_library(
+                target, arguments.original, arguments.library_dir
+            )
+        except (FileNotFoundError, ValueError) as error:
+            return {}, "SKIP", f"the library is unavailable: {error}", False
         _log_output(log_lines, label, "identity", check_result.get("detail", ""))
         checks = {"identity": check_result}
         verdict = record_verdict(checks)

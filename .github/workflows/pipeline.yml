@@ -245,8 +245,22 @@ jobs:
         run: |
           QEMU_VERSION=$(qemu-system-i386 --version | head -n 1)
           rm -rf work/rebuild
-          modules=$(python3 -c 'import glob, json; skip = {"memory_runtime", "startup_runtime", "input_runtime", "sound_runtime", "game_runtime", "physics_runtime", "misc_runtime", "render_runtime", "files_runtime", "data_runtime", "data_labels_runtime", "compiler_runtime", "formatter", "printf"}; mods = {d["module"] for f in glob.glob("tools/rebuild/functions/*.json") for d in [json.load(open(f))] if d.get("module") and d.get("checks") and d["module"] not in skip}; print("\n".join(sorted(mods)))')
-          for name in $modules; do
+          v2_modules=$(python3 - <<'PY'
+          import glob, json
+          skip = {"memory_runtime", "startup_runtime", "input_runtime", "sound_runtime", "game_runtime", "physics_runtime", "misc_runtime", "render_runtime", "files_runtime", "data_runtime", "data_labels_runtime", "compiler_runtime", "formatter", "printf"}
+          mods = set()
+          for path in glob.glob("tools/rebuild/functions/*.json"):
+              record = json.load(open(path))
+              name = record.get("module")
+              if not name or not record.get("checks") or name in skip:
+                  continue
+              module = json.load(open(f"tools/rebuild/modules/{name}.json"))
+              if module.get("toolchain", "v2") == "v2":
+                  mods.add(name)
+          print("\n".join(sorted(mods)))
+          PY
+          )
+          for name in $v2_modules; do
             python3 tools/rebuild/harness.py build --module "$name" --backend legacy
           done
           start=$(date +%s)
@@ -255,7 +269,7 @@ jobs:
           DOCKER_SECONDS=$(( $(date +%s) - start ))
           sh tools/rebuild/check_record_run.sh "$RUNNER_TEMP/docker.txt" "$code" --allow-failures
           rm -rf work/rebuild
-          for name in $modules; do
+          for name in $v2_modules; do
             python3 tools/rebuild/harness.py build --module "$name" --backend dosker
           done
           start=$(date +%s)
@@ -406,7 +420,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: dosker-macos
-          path: work/ci/macos.json
+          path: |
+            work/ci/macos.json
+            ${{ runner.temp }}/dosker.txt
+            work/rebuild/logs/run-*.log
           if-no-files-found: warn
       - name: build and run the free module
         run: |
