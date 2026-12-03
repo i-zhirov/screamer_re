@@ -55,6 +55,7 @@ jobs:
           sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/skips.txt 1
           sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/allowed.txt 1 --allow-failures
           sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/allowed.txt --allow-failures
+          sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/buckets.txt 1 --allow-failures
           ! sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/allowed.txt 1
           ! sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/unexpected.txt 1
           ! sh tools/rebuild/check_record_run.sh tools/rebuild/tests/fixtures/ci/unchanged.txt 0
