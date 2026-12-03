@@ -833,5 +833,41 @@ class LegacyEvidenceTestCase(unittest.TestCase):
         self.assertIn("--launch dosbox-x -nogui -conf run_free.conf", commands[0])
 
 
+class EnsureExtenderTestCase(unittest.TestCase):
+    """The legacy behavior run prefers the DOS/4G 2.01a extender."""
+
+    def test_prefers_the_2_01a(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            work = root / "work"
+            work.mkdir()
+            shipped = root / "shipped" / "DOS4GW.EXE"
+            shipped.parent.mkdir()
+            shipped.write_bytes(b"1.95")
+            latest = root / "store" / "DOS4GW.EXE"
+            latest.parent.mkdir()
+            latest.write_bytes(b"2.01a")
+            with mock.patch.object(harness, "WORK_DIR", work):
+                with mock.patch.object(harness, "EXTENDER", shipped):
+                    with mock.patch.object(harness, "EXTENDER_201", latest):
+                        harness.ensure_extender()
+            self.assertEqual((work / "DOS4GW.EXE").read_bytes(), b"2.01a")
+
+    def test_falls_back_to_the_shipped_extender(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            work = root / "work"
+            work.mkdir()
+            shipped = root / "shipped" / "DOS4GW.EXE"
+            shipped.parent.mkdir()
+            shipped.write_bytes(b"1.95")
+            latest = root / "store" / "DOS4GW.EXE"
+            with mock.patch.object(harness, "WORK_DIR", work):
+                with mock.patch.object(harness, "EXTENDER", shipped):
+                    with mock.patch.object(harness, "EXTENDER_201", latest):
+                        harness.ensure_extender()
+            self.assertEqual((work / "DOS4GW.EXE").read_bytes(), b"1.95")
+
+
 if __name__ == "__main__":
     unittest.main()

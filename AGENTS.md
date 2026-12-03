@@ -435,6 +435,9 @@ through the store.
   value.  The `dosker` value uses the `screamer-watcom10-tools` volume.  The
   gate compares the identity verdict and the behavior markers, not the
   test-EXE bytes.
+- The legacy V2 behavior run copies the DOS/4G 2.01a extender from
+  `work/dosker/DOS4GW.EXE` when the image store has it, because the 2.01a
+  accepts the V2 test stub; it falls back to the shipped 1.95 extender.
 - The CI `dosker-linux` job runs the record checks, the free parity, and the
   image regression on Linux x86_64 on `ubuntu-latest`, and
   `dosker-macos-nightly` runs the record checks on macOS arm64 on `macos-15` at

@@ -15,7 +15,9 @@ volume.  A `--backend dosker` behavior run also uses the Dosker FreeDOS base,
 with the DOS/4G 2.01a extender that `dosker_setup.py` extracts from the pinned
 DOSBox-X.  The 2.01a accepts the V2 test stub; the shipped 1.95 and the V2 1.97
 reject it with DOS/4GW error 1012.  The default behavior run uses DOSBox-X and
-copies the shipped DOS4GW.EXE beside the module EXE.  The build command reads the
+copies the DOS/4G 2.01a extender beside the module EXE when
+`work/dosker/DOS4GW.EXE` exists, and falls back to the shipped extender.  The
+build command reads the
 stored module record by default.  With `--recipe`, it reads the module recipe
 from the explicit path instead.
 
@@ -360,14 +362,20 @@ def build_dosker(module: dict, arguments: argparse.Namespace) -> int:
 
 
 def ensure_extender() -> None:
-    """Put the shipped DOS/4GW extender beside the built module EXE."""
+    """Put the DOS/4G 2.01a extender beside the built module EXE.
+
+    The 2.01a accepts the V2 test stub; the shipped 1.95 rejects it with
+    DOS/4GW error 1012.  Use the extracted 2.01a when the image store has it,
+    and fall back to the shipped extender.
+    """
     target = WORK_DIR / "DOS4GW.EXE"
     if target.is_file():
         return
-    if not EXTENDER.is_file():
-        raise ValueError(f"the shipped extender {EXTENDER} is missing")
+    source = EXTENDER_201 if EXTENDER_201.is_file() else EXTENDER
+    if not source.is_file():
+        raise ValueError(f"the DOS/4G extender {source} is missing")
     WORK_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(EXTENDER, target)
+    shutil.copy2(source, target)
 
 
 def clear_output(path: Path) -> None:
