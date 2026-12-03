@@ -22212,8 +22212,19 @@ temporary `-od` recipe.
 - Evidence: the `dosker-macos` artifact of run `46661625743` and
   `work/ci/macos.json`.  Command:
   `gh run download 46661625743 --repo i-zhirov/screamer_re -n dosker-macos`.
-- Open question: the nightly schedule still fires only after the merge to
-  `master`; this record came from the tag run.
+- Observation: the branch merged to `master` and the schedule is active.  The
+  first scheduled run, `47015152786` at `2026-12-03T01:52:41Z`, produced the
+  `dosker-macos` artifact, but `macos.json` held `verdict` `fail`.  The record
+  run completed; the checker rejected the summary because the merged summary
+  adds the bucket suffix (`; exact 10, relocation-only 38, ...`) after `skip`.
+- Observation: the checker now accepts the summary prefix, and the master
+  dispatch run `47080505332` completed `success` with `macos.json` `verdict`
+  `pass`.  The next scheduled run uses the same code.
+- Evidence: the `dosker-macos` artifacts of runs `47015152786` and
+  `47080505332`, and `work/ci/macos.json`.  Commands:
+  `gh run download 47080505332 --repo i-zhirov/screamer_re -n dosker-macos`;
+  `gh run list --repo i-zhirov/screamer_re --workflow pipeline --event schedule`.
+- Open question: none.  The schedule fires from `master` at 03:00 UTC.
 
 ## The CI reuses the DOS/4G 2.01a extender from the encrypted asset
 
